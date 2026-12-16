@@ -1,3 +1,1 @@
-console.log("hello");
-console.log("hey");
-console.log("mac");
+console.log("say hi")
