@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --deep-blue: #1f2022;
+  --medium-gray: #464646;
+  --subtle-gray: #535456;
+  --deep-ocean: #2c3882;
+  --category-blue: #60a5fa;
+  --sea-anemone: #e0678a;
+  --news-band: #faf9fd;
+  --calendar-border: #e4e7ee;
+  --card-border: #dfdfe2;
+  --footer-navy: #10213b;
+  --color-muted: #516071;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--deep-blue);
+  font-family: var(--font-anuphan), sans-serif;
+  overflow-x: hidden;
+}
+
+.font-noto-thai {
+  font-family: var(--font-noto-sans-thai), sans-serif;
+}
