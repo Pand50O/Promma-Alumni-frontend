@@ -227,7 +227,7 @@ export function ActivityCalendarSection() {
           </h2>
           <Link
             href="/calendar"
-            className="inline-flex items-center gap-[4px] rounded-[4px] px-[16px] py-[4px] font-bold text-[18px] lg:text-[20px] leading-[1.6] text-[#2c3882] hover:bg-[#faf9fd] transition-colors"
+            className="inline-flex items-center gap-[4px] rounded-[4px] px-[16px] py-[4px] font-bold text-[18px] lg:text-[20px] leading-[1.6] text-[#2c3882] hover:bg-[#faf9fd] hover:text-[#e0678a] transition-colors"
           >
             <span>ดูปฏิทินกิจกรรม</span>
             <img

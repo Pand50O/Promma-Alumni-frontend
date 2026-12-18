@@ -40,7 +40,7 @@ export function Header() {
             <Link
               key={item.href}
               href={item.href}
-              className="whitespace-nowrap transition-colors hover:text-[#2c3882]"
+              className="whitespace-nowrap transition-colors hover:text-[#e0678a]"
             >
               {item.label}
             </Link>
@@ -87,7 +87,7 @@ export function Header() {
                 <Link
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block py-1.5 hover:text-[#2c3882]"
+                  className="block py-1.5 transition-colors hover:text-[#e0678a]"
                 >
                   {item.label}
                 </Link>

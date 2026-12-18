@@ -65,7 +65,7 @@ export function NewsSection({ primary, secondary }: NewsSectionProps) {
             </div>
 
             <Link href={`/news/${primary.slug}`} className="group">
-              <h3 className="font-bold text-[24px] lg:text-[32px] leading-[1.6] tracking-[0.48px] text-[#1f2022] group-hover:text-[#2c3882] transition-colors">
+              <h3 className="font-bold text-[24px] lg:text-[32px] leading-[1.6] tracking-[0.48px] text-[#1f2022] group-hover:text-[#e0678a] transition-colors">
                 {primary.title}
               </h3>
             </Link>
@@ -76,7 +76,7 @@ export function NewsSection({ primary, secondary }: NewsSectionProps) {
 
             <Link
               href={`/news/${primary.slug}`}
-              className="inline-flex items-center gap-[6px] font-bold text-[16px] leading-[1.6] text-[#2c3882] hover:underline"
+              className="inline-flex items-center gap-[6px] font-bold text-[16px] leading-[1.6] text-[#2c3882] transition-colors hover:text-[#e0678a]"
             >
               <span>เปิดดูข่าวนี้</span>
               <img
@@ -144,7 +144,7 @@ export function NewsSection({ primary, secondary }: NewsSectionProps) {
                         </time>
                       </div>
                       <Link href={`/news/${item.slug}`} className="group">
-                        <h3 className="line-clamp-2 font-bold text-[20px] xl:text-[24px] leading-[1.6] tracking-[0.24px] text-[#1f2022] group-hover:text-[#2c3882] transition-colors">
+                        <h3 className="line-clamp-2 font-bold text-[20px] xl:text-[24px] leading-[1.6] tracking-[0.24px] text-[#1f2022] group-hover:text-[#e0678a] transition-colors">
                           {item.title}
                         </h3>
                       </Link>
