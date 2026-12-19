@@ -1,0 +1,236 @@
+import { resolveMediaUrl } from './api';
+
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+export interface AuthUser {
+  id: number;
+  username: string;
+  displayName: string | null;
+  role: 'USER' | 'ADMIN';
+  isActive: boolean;
+}
+
+export interface MediaAssetItem {
+  id: number;
+  title: string;
+  fileType: 'IMAGE' | 'PDF';
+  fileUrl: string;
+  originalFileName: string;
+  mimeType: string;
+  fileSize: number;
+}
+
+export interface AdminPopupRecord {
+  id: number;
+  title: string;
+  description: string | null;
+  mediaId: number;
+  linkUrl: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  media: {
+    id: number;
+    title: string;
+    fileUrl: string;
+  };
+}
+
+export interface AdminBannerRecord {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  mediaId: number;
+  linkUrl: string | null;
+  newsId: number | null;
+  displayOrder: number;
+  isActive: boolean;
+  media: {
+    id: number;
+    title: string;
+    fileUrl: string;
+  };
+}
+
+export interface AdminNewsRecord {
+  id: number;
+  title: string;
+  slug: string;
+  summary: string | null;
+  coverImageUrl: string | null;
+  status: 'DRAFT' | 'PUBLISHED' | 'SCHEDULED';
+  publishedAt: string | null;
+  createdAt: string;
+  tags?: Array<{ id: number; name: string; color: string }>;
+}
+
+export interface AdminFeaturedNewsRecord {
+  id: number;
+  newsId: number;
+  displayOrder: number;
+  slotType: 'PRIMARY' | 'SECONDARY';
+  secondaryRank: number | null;
+  news: AdminNewsRecord;
+}
+
+async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    credentials: 'include',
+    headers: {
+      ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(init.headers ?? {}),
+    },
+  });
+
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    const message = json?.error?.message ?? `Request failed (${res.status})`;
+    throw new Error(message);
+  }
+  return json.data as T;
+}
+
+export const adminApi = {
+  resolveUrl: resolveMediaUrl,
+
+  async login(username: string, password: string): Promise<{ user: AuthUser }> {
+    return requestJson('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+  },
+
+  async logout(): Promise<void> {
+    await requestJson('/api/auth/logout', { method: 'POST' });
+  },
+
+  async getMe(): Promise<{ user: AuthUser }> {
+    return requestJson('/api/auth/me');
+  },
+
+  async listMediaImages(): Promise<MediaAssetItem[]> {
+    return requestJson('/api/media?fileType=IMAGE&limit=100');
+  },
+
+  async deleteMedia(id: number): Promise<void> {
+    await requestJson(`/api/media/${id}`, { method: 'DELETE' });
+  },
+
+  async uploadImage(file: File): Promise<MediaAssetItem> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const uploaded = await requestJson<{
+      id: number;
+      title: string;
+      fileType: 'IMAGE' | 'PDF';
+      url: string;
+      fileName: string;
+      mimeType: string;
+      size: number;
+    }>('/api/uploads/image', {
+      method: 'POST',
+      body: formData,
+    });
+
+    return {
+      id: uploaded.id,
+      title: uploaded.title,
+      fileType: uploaded.fileType,
+      fileUrl: uploaded.url,
+      originalFileName: uploaded.fileName,
+      mimeType: uploaded.mimeType,
+      fileSize: uploaded.size,
+    };
+  },
+
+  // Popups
+  async listPopups(): Promise<AdminPopupRecord[]> {
+    return requestJson('/api/popups?includeInactive=true');
+  },
+  async createPopup(payload: {
+    title: string;
+    description?: string | null;
+    mediaId: number;
+    linkUrl?: string | null;
+    displayOrder?: number;
+    isActive?: boolean;
+  }): Promise<AdminPopupRecord> {
+    return requestJson('/api/popups', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  async updatePopup(
+    id: number,
+    payload: Partial<{
+      title: string;
+      description: string | null;
+      mediaId: number;
+      isActive: boolean;
+      displayOrder: number;
+    }>
+  ): Promise<AdminPopupRecord> {
+    return requestJson(`/api/popups/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+  async reorderPopups(orderedIds: number[]): Promise<AdminPopupRecord[]> {
+    return requestJson('/api/popups/reorder', {
+      method: 'PATCH',
+      body: JSON.stringify({ orderedIds }),
+    });
+  },
+  async deletePopup(id: number): Promise<void> {
+    await requestJson(`/api/popups/${id}`, { method: 'DELETE' });
+  },
+
+  // Banners
+  async listBanners(): Promise<AdminBannerRecord[]> {
+    return requestJson('/api/banners?includeInactive=true');
+  },
+  async createBanner(payload: {
+    title: string;
+    subtitle?: string | null;
+    mediaId: number;
+    displayOrder?: number;
+    isActive?: boolean;
+  }): Promise<AdminBannerRecord> {
+    return requestJson('/api/banners', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  async reorderBanners(orderedIds: number[]): Promise<AdminBannerRecord[]> {
+    return requestJson('/api/banners/reorder', {
+      method: 'PATCH',
+      body: JSON.stringify({ orderedIds }),
+    });
+  },
+  async deleteBanner(id: number): Promise<void> {
+    await requestJson(`/api/banners/${id}`, { method: 'DELETE' });
+  },
+
+  // News & Featured News
+  async listAllNews(): Promise<AdminNewsRecord[]> {
+    return requestJson('/api/news?includeUnpublished=true&limit=100');
+  },
+  async listFeaturedNews(): Promise<AdminFeaturedNewsRecord[]> {
+    return requestJson('/api/featured-news');
+  },
+  async addFeaturedNews(newsId: number, displayOrder?: number): Promise<AdminFeaturedNewsRecord> {
+    return requestJson('/api/featured-news', {
+      method: 'POST',
+      body: JSON.stringify({ newsId, ...(displayOrder ? { displayOrder } : {}) }),
+    });
+  },
+  async reorderFeaturedNews(orderedIds: number[]): Promise<AdminFeaturedNewsRecord[]> {
+    return requestJson('/api/featured-news/reorder', {
+      method: 'PATCH',
+      body: JSON.stringify({ orderedIds }),
+    });
+  },
+  async deleteFeaturedNews(id: number): Promise<void> {
+    await requestJson(`/api/featured-news/${id}`, { method: 'DELETE' });
+  },
+};
