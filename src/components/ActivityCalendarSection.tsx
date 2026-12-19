@@ -416,9 +416,23 @@ export function ActivityCalendarSection() {
 
             <div className="flex flex-col">
               {UPCOMING_ACTIVITIES.map((act) => (
-                <div
+                <button
                   key={act.id}
-                  className="flex flex-col sm:flex-row sm:items-center gap-[12px] sm:gap-[28px] border-t border-[#dfdfe2] py-[24px]"
+                  type="button"
+                  onClick={() =>
+                    setSelectedEvent({
+                      id: act.id,
+                      title: act.title,
+                      dateLabel: `${act.day} ${act.month} 2570`,
+                      time: act.time,
+                      location: act.location,
+                      bgColor: '#fce0ec',
+                      textColor: '#7c3658',
+                      dayStart: Number(act.day),
+                      dayEnd: Number(act.day),
+                    })
+                  }
+                  className="group flex w-full flex-col sm:flex-row sm:items-center gap-[12px] sm:gap-[28px] border-t border-[#dfdfe2] py-[24px] text-left transition-colors hover:bg-[#faf9fd] -mx-3 px-3 rounded-lg cursor-pointer"
                 >
                   <div className="flex sm:flex-col items-baseline sm:items-start gap-3 sm:gap-0 sm:w-[100px] shrink-0 leading-[1.6]">
                     <div className="flex items-baseline gap-[8px] font-bold text-[#1f2022]">
@@ -435,14 +449,14 @@ export function ActivityCalendarSection() {
                   </div>
 
                   <div className="flex flex-col gap-[4px] flex-1">
-                    <p className="font-bold text-[20px] lg:text-[24px] leading-[1.6] tracking-[0.24px] text-[#1f2022]">
+                    <p className="font-bold text-[20px] lg:text-[24px] leading-[1.6] tracking-[0.24px] text-[#1f2022] transition-colors group-hover:text-[#e0678a]">
                       {act.title}
                     </p>
                     <p className="font-medium text-[16px] lg:text-[18px] leading-[1.6] text-[#535456]">
                       {act.location}
                     </p>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>

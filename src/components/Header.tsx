@@ -40,7 +40,9 @@ export function Header() {
             <Link
               key={item.href}
               href={item.href}
-              className="whitespace-nowrap transition-colors hover:text-[#e0678a]"
+              className={`whitespace-nowrap transition-colors hover:text-[#e0678a] ${
+                item.href === '/' ? 'text-[#1f2022] font-semibold' : ''
+              }`}
             >
               {item.label}
             </Link>
