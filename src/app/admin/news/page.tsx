@@ -153,7 +153,7 @@ export default function AdminNewsListPage() {
 
       <div className="flex flex-1 flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#e2e4ec] bg-white px-5 sm:px-8 py-5">
+        <header className="z-30 border-b border-[#e2e4ec] bg-white px-5 sm:px-8 py-5 lg:sticky lg:top-0">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="font-bold text-[24px] sm:text-[26px] text-[#1f2022]">
@@ -248,7 +248,7 @@ export default function AdminNewsListPage() {
           <section className="rounded-[14px] border border-[#e2e4ec] bg-white overflow-hidden">
             {/* Filter Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e4ec] px-5 py-4">
-              <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
+              <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[min(260px,100%)]">
                 <div className="relative w-full sm:w-[320px]">
                   <img
                     src="/assets/admin/icon-search.svg"
@@ -313,11 +313,11 @@ export default function AdminNewsListPage() {
               </select>
             </div>
 
-            {/* Table */}
+            {/* Table (จอแคบกว่า xl แสดงแต่ละแถวเป็นการ์ด) */}
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[880px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-[#e2e4ec] bg-[#fafbfc] text-[13px] font-bold text-[#616161]">
+              <table className="block w-full border-collapse text-left xl:table xl:min-w-[880px]">
+                <thead className="hidden xl:table-header-group">
+                  <tr className="whitespace-nowrap border-b border-[#e2e4ec] bg-[#fafbfc] text-[13px] font-bold text-[#616161]">
                     <th className="px-5 py-3.5">ข่าว</th>
                     <th className="px-4 py-3.5">หมวดหมู่</th>
                     <th className="px-4 py-3.5">วันที่เผยแพร่</th>
@@ -326,16 +326,16 @@ export default function AdminNewsListPage() {
                     <th className="px-5 py-3.5 text-right">จัดการ</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eef0f5]">
+                <tbody className="block divide-y divide-[#eef0f5] xl:table-row-group">
                   {loading ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-[15px] text-[#616161]">
+                    <tr className="block xl:table-row">
+                      <td colSpan={6} className="block xl:table-cell py-12 text-center text-[15px] text-[#616161]">
                         กำลังโหลดรายการข่าวสาร...
                       </td>
                     </tr>
                   ) : paginatedNews.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-[15px] text-[#616161]">
+                    <tr className="block xl:table-row">
+                      <td colSpan={6} className="block xl:table-cell py-12 text-center text-[15px] text-[#616161]">
                         ไม่พบข่าวสารที่ตรงกับเงื่อนไข
                       </td>
                     </tr>
@@ -345,9 +345,12 @@ export default function AdminNewsListPage() {
                       const featured = getFeaturedBadge(item);
 
                       return (
-                        <tr key={item.id} className="transition-colors hover:bg-[#faf9fd]">
+                        <tr
+                          key={item.id}
+                          className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4 transition-colors hover:bg-[#faf9fd] xl:table-row xl:p-0"
+                        >
                           {/* News Thumbnail + Title + Summary */}
-                          <td className="px-5 py-4 max-w-[440px]">
+                          <td className="w-full min-w-0 xl:max-w-0 xl:px-5 xl:py-4">
                             <Link
                               href={`/admin/news/${item.id}`}
                               className="group flex items-center gap-3.5"
@@ -361,7 +364,7 @@ export default function AdminNewsListPage() {
                                 className="h-[52px] w-[82px] shrink-0 rounded-[6px] object-cover bg-[#f3f4f6]"
                               />
                               <div className="min-w-0">
-                                <p className="truncate font-bold text-[15px] text-[#1f2022] transition-colors group-hover:text-[#e0678a]">
+                                <p className="line-clamp-2 break-words font-bold xl:block xl:truncate text-[15px] text-[#1f2022] transition-colors group-hover:text-[#e0678a]">
                                   {item.title}
                                 </p>
                                 <p className="truncate text-[13px] font-light text-[#616161]">
@@ -372,7 +375,9 @@ export default function AdminNewsListPage() {
                           </td>
 
                           {/* Category */}
-                          <td className="px-4 py-4 whitespace-nowrap">
+                          <td
+                            className={`whitespace-nowrap xl:px-4 xl:py-4 ${primaryTag ? '' : 'hidden xl:table-cell'}`}
+                          >
                             {primaryTag ? (
                               <span
                                 className="inline-flex items-center rounded-[4px] border-[1.5px] px-2.5 py-0.5 text-[13px] font-bold"
@@ -389,14 +394,18 @@ export default function AdminNewsListPage() {
                           </td>
 
                           {/* Published Date */}
-                          <td className="px-4 py-4 whitespace-nowrap text-[14px] font-medium text-[#464646]">
+                          <td
+                            className={`whitespace-nowrap text-[14px] font-medium text-[#464646] xl:px-4 xl:py-4 ${
+                              item.status === 'DRAFT' && !item.publishedAt ? 'hidden xl:table-cell' : ''
+                            }`}
+                          >
                             {item.status === 'DRAFT' && !item.publishedAt
                               ? '—'
                               : formatThaiShortDate(item.publishedAt ?? item.createdAt)}
                           </td>
 
                           {/* Status */}
-                          <td className="px-4 py-4 whitespace-nowrap">
+                          <td className="whitespace-nowrap xl:px-4 xl:py-4">
                             {item.status === 'PUBLISHED' && (
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e7f5ec] px-3 py-1 text-[13px] font-bold text-[#17693a]">
                                 <span className="h-2 w-2 rounded-full bg-[#17693a]" />
@@ -418,7 +427,9 @@ export default function AdminNewsListPage() {
                           </td>
 
                           {/* Homepage Featured Badge */}
-                          <td className="px-4 py-4 whitespace-nowrap">
+                          <td
+                            className={`whitespace-nowrap xl:px-4 xl:py-4 ${featured.type ? '' : 'hidden xl:table-cell'}`}
+                          >
                             {featured.type === 'PRIMARY' ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-[#c24a70] px-2.5 py-1 text-[13px] font-bold text-white">
                                 <img
@@ -440,7 +451,7 @@ export default function AdminNewsListPage() {
                           </td>
 
                           {/* Actions: Edit + Delete */}
-                          <td className="px-5 py-4 whitespace-nowrap text-right">
+                          <td className="ml-auto whitespace-nowrap text-right xl:px-5 xl:py-4">
                             <div className="inline-flex items-center gap-2">
                               <Link
                                 href={`/admin/news/${item.id}`}

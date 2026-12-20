@@ -22,21 +22,6 @@ export interface MediaAssetItem {
   fileSize: number;
 }
 
-export interface AdminPopupRecord {
-  id: number;
-  title: string;
-  description: string | null;
-  mediaId: number;
-  linkUrl: string | null;
-  displayOrder: number;
-  isActive: boolean;
-  media: {
-    id: number;
-    title: string;
-    fileUrl: string;
-  };
-}
-
 export interface AdminBannerRecord {
   id: number;
   title: string;
@@ -329,48 +314,6 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify({ scope: 'NEWS', ...payload }),
     });
-  },
-
-  // Popups
-  async listPopups(): Promise<AdminPopupRecord[]> {
-    return requestJson('/api/popups?includeInactive=true');
-  },
-  async createPopup(payload: {
-    title: string;
-    description?: string | null;
-    mediaId: number;
-    linkUrl?: string | null;
-    displayOrder?: number;
-    isActive?: boolean;
-  }): Promise<AdminPopupRecord> {
-    return requestJson('/api/popups', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  },
-  async updatePopup(
-    id: number,
-    payload: Partial<{
-      title: string;
-      description: string | null;
-      mediaId: number;
-      isActive: boolean;
-      displayOrder: number;
-    }>
-  ): Promise<AdminPopupRecord> {
-    return requestJson(`/api/popups/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    });
-  },
-  async reorderPopups(orderedIds: number[]): Promise<AdminPopupRecord[]> {
-    return requestJson('/api/popups/reorder', {
-      method: 'PATCH',
-      body: JSON.stringify({ orderedIds }),
-    });
-  },
-  async deletePopup(id: number): Promise<void> {
-    await requestJson(`/api/popups/${id}`, { method: 'DELETE' });
   },
 
   // Banners

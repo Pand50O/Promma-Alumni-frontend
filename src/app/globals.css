@@ -35,6 +35,11 @@ body {
 }
 
 /* FullCalendar theme matching Figma [F-05] Calendar */
+/* "Today" cell: FullCalendar 7 classic theme reads this variable */
+.promma-fc {
+  --fc-classic-today: #fff4f8;
+}
+
 .promma-fc .fc {
   --fc-border-color: #e4e7ee;
   --fc-page-bg-color: #ffffff;
