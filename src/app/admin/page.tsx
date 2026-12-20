@@ -9,6 +9,7 @@ import {
   type AdminBannerRecord,
   type AdminFeaturedNewsRecord,
   type AdminNewsRecord,
+  type AdminPollRecord,
   type MediaAssetItem,
 } from '@/lib/adminApi';
 import { formatThaiShortDate } from '@/lib/api';
@@ -23,6 +24,28 @@ interface DraftSlideItem {
   title: string;
   description?: string | null;
   imageUrl: string;
+}
+
+interface SelectableFeaturedItem {
+  key: string; // "news-1" | "poll-2"
+  kind: 'NEWS' | 'POLL';
+  id: number;
+  title: string;
+  slug: string;
+  href: string;
+  summary: string | null;
+  coverImageUrl: string | null;
+  status: string;
+  dateIso: string;
+  tagName: string;
+  tagColor: string;
+  allTagNames: string[];
+}
+
+function getFeaturedItemKey(f: AdminFeaturedNewsRecord): string | null {
+  if (f.pollId) return `poll-${f.pollId}`;
+  if (f.newsId) return `news-${f.newsId}`;
+  return null;
 }
 
 export default function AdminHomepageManager() {
@@ -47,10 +70,11 @@ export default function AdminHomepageManager() {
   const [bannerSlides, setBannerSlides] = useState<DraftSlideItem[]>([]);
   const [activeBannerPreviewIdx, setActiveBannerPreviewIdx] = useState(0);
 
-  // Section 2: Featured news (Primary + Secondary)
+  // Section 2: Featured news & polls (Primary + Secondary)
   const [allNews, setAllNews] = useState<AdminNewsRecord[]>([]);
-  const [primaryNewsId, setPrimaryNewsId] = useState<number | null>(null);
-  const [secondaryNewsIds, setSecondaryNewsIds] = useState<number[]>([]);
+  const [allPolls, setAllPolls] = useState<AdminPollRecord[]>([]);
+  const [primaryKey, setPrimaryKey] = useState<string | null>(null);
+  const [secondaryKeys, setSecondaryKeys] = useState<string[]>([]);
   const [newsSearch, setNewsSearch] = useState('');
   const [selectedTagFilter, setSelectedTagFilter] = useState<string>('ALL');
 
@@ -80,11 +104,12 @@ export default function AdminHomepageManager() {
       }
       setAuthorized(true);
 
-      const [media, banners, featured, news] = await Promise.all([
+      const [media, banners, featured, news, polls] = await Promise.all([
         adminApi.listMediaImages(),
         adminApi.listBanners(),
         adminApi.listFeaturedNews(),
         adminApi.listAllNews(),
+        adminApi.listAllPolls().catch(() => [] as AdminPollRecord[]),
       ]);
 
       serverBannersRef.current = banners;
@@ -92,6 +117,7 @@ export default function AdminHomepageManager() {
 
       setMediaAssets(media);
       setAllNews(news);
+      setAllPolls(polls);
 
       setBannerSlides(
         banners.map((b) => ({
@@ -105,8 +131,11 @@ export default function AdminHomepageManager() {
       );
 
       const orderedFeatured = [...featured].sort((a, b) => a.displayOrder - b.displayOrder);
-      setPrimaryNewsId(orderedFeatured[0]?.newsId ?? null);
-      setSecondaryNewsIds(orderedFeatured.slice(1).map((f) => f.newsId));
+      const orderedKeys = orderedFeatured
+        .map(getFeaturedItemKey)
+        .filter((k): k is string => Boolean(k));
+      setPrimaryKey(orderedKeys[0] ?? null);
+      setSecondaryKeys(orderedKeys.slice(1));
       setHasUnsavedChanges(false);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -223,7 +252,7 @@ export default function AdminHomepageManager() {
         return next;
       });
     } else {
-      setSecondaryNewsIds((prev) => {
+      setSecondaryKeys((prev) => {
         const next = [...prev];
         const [moved] = next.splice(fromIndex, 1);
         next.splice(toIndex, 0, moved);
@@ -235,33 +264,33 @@ export default function AdminHomepageManager() {
     setDragState(null);
   }
 
-  // --- Featured News helpers ---
-  function handleSelectPrimary(newsId: number) {
-    setSecondaryNewsIds((prev) => prev.filter((id) => id !== newsId));
-    setPrimaryNewsId(newsId);
+  // --- Featured News & Poll helpers ---
+  function handleSelectPrimary(itemKey: string) {
+    setSecondaryKeys((prev) => prev.filter((k) => k !== itemKey));
+    setPrimaryKey(itemKey);
     setHasUnsavedChanges(true);
   }
 
-  function handleAddSecondary(newsId: number) {
-    if (newsId === primaryNewsId || secondaryNewsIds.includes(newsId)) return;
-    if (secondaryNewsIds.length >= MAX_SECONDARY_NEWS) {
+  function handleAddSecondary(itemKey: string) {
+    if (itemKey === primaryKey || secondaryKeys.includes(itemKey)) return;
+    if (secondaryKeys.length >= MAX_SECONDARY_NEWS) {
       setStatusMessage({
         type: 'error',
-        text: `เลือกข่าวรองได้สูงสุด ${MAX_SECONDARY_NEWS} ข่าว`,
+        text: `เลือกข่าวรองได้สูงสุด ${MAX_SECONDARY_NEWS} รายการ`,
       });
       return;
     }
-    setSecondaryNewsIds((prev) => [...prev, newsId]);
+    setSecondaryKeys((prev) => [...prev, itemKey]);
     setHasUnsavedChanges(true);
   }
 
   function handleRemovePrimary() {
-    setPrimaryNewsId(null);
+    setPrimaryKey(null);
     setHasUnsavedChanges(true);
   }
 
-  function handleRemoveSecondary(newsId: number) {
-    setSecondaryNewsIds((prev) => prev.filter((id) => id !== newsId));
+  function handleRemoveSecondary(itemKey: string) {
+    setSecondaryKeys((prev) => prev.filter((k) => k !== itemKey));
     setHasUnsavedChanges(true);
   }
 
@@ -299,29 +328,39 @@ export default function AdminHomepageManager() {
         await adminApi.reorderBanners(finalBannerIds);
       }
 
-      // 2. Sync Featured News
-      const desiredNewsOrder = [
-        ...(primaryNewsId !== null ? [primaryNewsId] : []),
-        ...secondaryNewsIds.filter((id) => id !== primaryNewsId),
+      // 2. Sync Featured News & Polls
+      const desiredKeysOrder = [
+        ...(primaryKey !== null ? [primaryKey] : []),
+        ...secondaryKeys.filter((k) => k !== primaryKey),
       ];
       const oldFeatured = serverFeaturedRef.current;
-      const desiredSet = new Set(desiredNewsOrder);
-      const existingByNewsId = new Map(oldFeatured.map((f) => [f.newsId, f]));
+      const desiredSet = new Set(desiredKeysOrder);
+      const existingByKey = new Map<string, AdminFeaturedNewsRecord>();
+      for (const f of oldFeatured) {
+        const k = getFeaturedItemKey(f);
+        if (k) existingByKey.set(k, f);
+      }
 
       for (const old of oldFeatured) {
-        if (!desiredSet.has(old.newsId)) {
+        const k = getFeaturedItemKey(old);
+        if (!k || !desiredSet.has(k)) {
           await adminApi.deleteFeaturedNews(old.id);
         }
       }
 
       const finalFeaturedIds: number[] = [];
-      for (let i = 0; i < desiredNewsOrder.length; i++) {
-        const newsId = desiredNewsOrder[i];
-        const existing = existingByNewsId.get(newsId);
+      for (let i = 0; i < desiredKeysOrder.length; i++) {
+        const key = desiredKeysOrder[i];
+        const existing = existingByKey.get(key);
         if (existing) {
           finalFeaturedIds.push(existing.id);
+        } else if (key.startsWith('poll-')) {
+          const pollId = Number(key.slice(5));
+          const created = await adminApi.addFeaturedNews({ pollId, displayOrder: i + 1 });
+          finalFeaturedIds.push(created.id);
         } else {
-          const created = await adminApi.addFeaturedNews(newsId, i + 1);
+          const newsId = Number(key.slice(5));
+          const created = await adminApi.addFeaturedNews({ newsId, displayOrder: i + 1 });
           finalFeaturedIds.push(created.id);
         }
       }
@@ -341,29 +380,68 @@ export default function AdminHomepageManager() {
     }
   }
 
-  // Derived data for News Section
-  const newsById = useMemo(() => new Map(allNews.map((n) => [n.id, n])), [allNews]);
-  const primaryNews = primaryNewsId !== null ? newsById.get(primaryNewsId) ?? null : null;
-  const secondaryNewsList = secondaryNewsIds
-    .map((id) => newsById.get(id))
-    .filter((n): n is AdminNewsRecord => Boolean(n));
+  // Derived unified list (News + Polls) for Featured News Section
+  const allSelectableItems = useMemo<SelectableFeaturedItem[]>(() => {
+    const newsItems: SelectableFeaturedItem[] = allNews.map((n) => ({
+      key: `news-${n.id}`,
+      kind: 'NEWS',
+      id: n.id,
+      title: n.title,
+      slug: n.slug,
+      href: `/news/${n.slug}`,
+      summary: n.summary,
+      coverImageUrl: n.coverImageUrl,
+      status: n.status,
+      dateIso: n.publishedAt ?? n.createdAt,
+      tagName: n.tags?.[0]?.name ?? 'ข่าวสาร',
+      tagColor: n.tags?.[0]?.color ?? '#2c3882',
+      allTagNames: (n.tags ?? []).map((t) => t.name),
+    }));
+
+    const pollItems: SelectableFeaturedItem[] = allPolls.map((p) => ({
+      key: `poll-${p.id}`,
+      kind: 'POLL',
+      id: p.id,
+      title: p.title,
+      slug: p.slug,
+      href: `/vote/${p.slug}`,
+      summary: p.description,
+      coverImageUrl: p.options[0]?.imageUrl ?? '/assets/vote/shirt-1.png',
+      status: p.status,
+      dateIso: p.endsAt,
+      tagName: 'โหวต',
+      tagColor: '#c24a70',
+      allTagNames: ['โหวต'],
+    }));
+
+    return [...pollItems, ...newsItems];
+  }, [allNews, allPolls]);
+
+  const itemByKey = useMemo(
+    () => new Map(allSelectableItems.map((item) => [item.key, item])),
+    [allSelectableItems]
+  );
+  const primaryNews = primaryKey !== null ? itemByKey.get(primaryKey) ?? null : null;
+  const secondaryNewsList = secondaryKeys
+    .map((k) => itemByKey.get(k))
+    .filter((item): item is SelectableFeaturedItem => Boolean(item));
 
   const availableTagNames = useMemo(() => {
     const names = new Set<string>();
+    if (allPolls.length > 0) {
+      names.add('โหวต');
+    }
     for (const item of allNews) {
       for (const t of item.tags ?? []) {
         names.add(t.name);
       }
     }
     return Array.from(names);
-  }, [allNews]);
+  }, [allNews, allPolls.length]);
 
   const filteredNewsList = useMemo(() => {
-    return allNews.filter((item) => {
-      if (
-        selectedTagFilter !== 'ALL' &&
-        !(item.tags ?? []).some((t) => t.name === selectedTagFilter)
-      ) {
+    return allSelectableItems.filter((item) => {
+      if (selectedTagFilter !== 'ALL' && !item.allTagNames.includes(selectedTagFilter)) {
         return false;
       }
       if (newsSearch.trim()) {
@@ -375,7 +453,7 @@ export default function AdminHomepageManager() {
       }
       return true;
     });
-  }, [allNews, selectedTagFilter, newsSearch]);
+  }, [allSelectableItems, selectedTagFilter, newsSearch]);
 
   const activeBannerPreview = bannerSlides[activeBannerPreviewIdx] ?? bannerSlides[0] ?? null;
 
@@ -806,13 +884,19 @@ export default function AdminHomepageManager() {
 
                           <div className="flex flex-1 flex-col gap-2.5 min-w-0">
                             <div className="flex flex-wrap items-center gap-3">
-                              <span className="border-2 border-[#2c3882] bg-white px-3 py-0.5 text-[14px] font-bold text-[#2c3882]">
-                                {primaryNews.tags?.[0]?.name ?? 'ข่าวประชาสัมพันธ์'}
+                              <span
+                                className="border-2 bg-white px-3 py-0.5 text-[14px] font-bold"
+                                style={{
+                                  borderColor: primaryNews.tagColor,
+                                  color: primaryNews.tagColor,
+                                }}
+                              >
+                                {primaryNews.tagName}
                               </span>
                               <span className="text-[15px] font-medium text-[#464646]">
-                                {formatThaiShortDate(
-                                  primaryNews.publishedAt ?? primaryNews.createdAt
-                                )}
+                                {primaryNews.kind === 'POLL'
+                                  ? `ปิดรับ ${formatThaiShortDate(primaryNews.dateIso)}`
+                                  : formatThaiShortDate(primaryNews.dateIso)}
                               </span>
                             </div>
                             <h4 className="line-clamp-2 font-bold text-[20px] leading-snug text-[#1f2022]">
@@ -825,16 +909,22 @@ export default function AdminHomepageManager() {
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e7f5ec] px-3 py-1 text-[13px] font-bold text-[#17693a]">
                                 <span className="h-2 w-2 rounded-full bg-[#17693a]" />
                                 {primaryNews.status === 'PUBLISHED'
-                                  ? 'เผยแพร่แล้ว'
+                                  ? primaryNews.kind === 'POLL'
+                                    ? 'เปิดรับโหวต'
+                                    : 'เผยแพร่แล้ว'
                                   : primaryNews.status === 'SCHEDULED'
                                   ? 'ตั้งเวลาเผยแพร่'
+                                  : primaryNews.status === 'CLOSED'
+                                  ? 'ปิดรับโหวตแล้ว'
                                   : 'ฉบับร่าง'}
                               </span>
                               <Link
-                                href={`/news/${primaryNews.slug}`}
+                                href={primaryNews.href}
                                 className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#2c3882] hover:text-[#e0678a]"
                               >
-                                <span>เปิดดูข่าวนี้</span>
+                                <span>
+                                  {primaryNews.kind === 'POLL' ? 'ไปที่หน้าโหวต' : 'เปิดดูข่าวนี้'}
+                                </span>
                                 <img
                                   src="/assets/icon-ext.svg"
                                   alt=""
@@ -867,7 +957,7 @@ export default function AdminHomepageManager() {
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                         {secondaryNewsList.map((item, idx) => (
                           <div
-                            key={item.id}
+                            key={item.key}
                             draggable
                             onDragStart={() =>
                               setDragState({ group: 'secondary', fromIndex: idx })
@@ -891,7 +981,7 @@ export default function AdminHomepageManager() {
                               <button
                                 type="button"
                                 aria-label="ลบออกจากข่าวรอง"
-                                onClick={() => handleRemoveSecondary(item.id)}
+                                onClick={() => handleRemoveSecondary(item.key)}
                                 className="absolute right-1.5 top-1.5 flex h-[24px] w-[24px] items-center justify-center rounded-full bg-white shadow hover:bg-[#fff3f6] cursor-pointer"
                               >
                                 <img
@@ -916,9 +1006,7 @@ export default function AdminHomepageManager() {
                               </p>
                             </div>
                             <p className="text-[12px] font-light text-[#616161]">
-                              {(item.tags?.[0]?.name ?? 'ข่าว') +
-                                ' · ' +
-                                formatThaiShortDate(item.publishedAt ?? item.createdAt)}
+                              {item.tagName + ' · ' + formatThaiShortDate(item.dateIso)}
                             </p>
                           </div>
                         ))}
@@ -987,16 +1075,16 @@ export default function AdminHomepageManager() {
                       ))}
                     </div>
 
-                    {/* News List */}
+                    {/* News & Poll Picker List */}
                     <div className="flex max-h-[520px] flex-col gap-2.5 overflow-y-auto pr-1">
                       {filteredNewsList.map((item) => {
-                        const isPrimary = item.id === primaryNewsId;
-                        const secondaryIdx = secondaryNewsIds.indexOf(item.id);
+                        const isPrimary = item.key === primaryKey;
+                        const secondaryIdx = secondaryKeys.indexOf(item.key);
                         const isSecondary = secondaryIdx >= 0;
 
                         return (
                           <div
-                            key={item.id}
+                            key={item.key}
                             className={`flex items-center gap-3 rounded-[10px] border p-2.5 transition-colors ${
                               isPrimary
                                 ? 'border-[#f3c6d3] bg-[#fff5f8]'
@@ -1018,9 +1106,7 @@ export default function AdminHomepageManager() {
                                 {item.title}
                               </p>
                               <p className="truncate text-[12px] font-light text-[#616161]">
-                                {(item.tags?.[0]?.name ?? 'ข่าว') +
-                                  ' · ' +
-                                  formatThaiShortDate(item.publishedAt ?? item.createdAt)}
+                                {item.tagName + ' · ' + formatThaiShortDate(item.dateIso)}
                               </p>
                             </div>
 
@@ -1044,7 +1130,7 @@ export default function AdminHomepageManager() {
                               <button
                                 type="button"
                                 title="คลิกเพื่อยกเลิกการเลือกข่าวรอง"
-                                onClick={() => handleRemoveSecondary(item.id)}
+                                onClick={() => handleRemoveSecondary(item.key)}
                                 className="shrink-0 rounded-full bg-[#e6e9f5] px-2.5 py-1 text-[12px] font-bold text-[#2c3882] transition-colors hover:bg-[#d7ddf0] hover:text-[#e0678a] cursor-pointer"
                               >
                                 ข่าวรอง #{secondaryIdx + 1}
@@ -1054,7 +1140,7 @@ export default function AdminHomepageManager() {
                                 <button
                                   type="button"
                                   title="ตั้งเป็นข่าวเด่น"
-                                  onClick={() => handleSelectPrimary(item.id)}
+                                  onClick={() => handleSelectPrimary(item.key)}
                                   className="flex h-[32px] w-[32px] items-center justify-center rounded-[8px] border border-[#c9ccd8] bg-white hover:border-[#c24a70] hover:bg-[#fff5f8] cursor-pointer"
                                 >
                                   <img
@@ -1067,7 +1153,7 @@ export default function AdminHomepageManager() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleAddSecondary(item.id)}
+                                  onClick={() => handleAddSecondary(item.key)}
                                   className="rounded-[8px] border border-[#2c3882] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#2c3882] transition-colors hover:border-[#e0678a] hover:text-[#e0678a] cursor-pointer"
                                 >
                                   + ข่าวรอง

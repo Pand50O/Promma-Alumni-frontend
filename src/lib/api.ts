@@ -12,9 +12,11 @@ export interface HomeBannerItem {
 }
 
 export interface HomeNewsItem {
-  id: number;
+  id: number | string;
   title: string;
   slug: string;
+  href: string;
+  ctaLabel?: string;
   summary: string;
   coverImageUrl: string;
   categoryLabel: string;
@@ -87,6 +89,8 @@ export const FALLBACK_PRIMARY_NEWS: HomeNewsItem = {
   id: 1,
   title: 'จากรุ่นพี่สู่รุ่นน้อง สมาคมศิษย์เก่าพรหมานุสรณ์ มอบทุนการศึกษา สานต่อโอกาสสู่อนาคต',
   slug: 'scholarship-alumni-2569',
+  href: '/news/scholarship-alumni-2569',
+  ctaLabel: 'เปิดดูข่าวนี้',
   summary:
     'สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี ร่วมส่งเสริมโอกาสทางการศึกษา ผ่านการมอบทุนแก่นักเรียน  เพื่อเป็นกำลังใจในการเรียนและสนับสนุนการพัฒนาศักยภาพ...',
   coverImageUrl: '/assets/featured-primary.png',
@@ -100,6 +104,7 @@ export const FALLBACK_SECONDARY_NEWS: HomeNewsItem[] = [
     id: 2,
     title: 'จากรุ่นพี่สู่รุ่นน้อง สมาคมศิษย์เก่าพรหมานุสรณ์ มอบทุนการศึกษาประจำปี 2569',
     slug: 'scholarship-round-1',
+    href: '/news/scholarship-round-1',
     summary:
       'สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี เพื่อเป็นกำลังใจในการเรียนและสนับสนุนการพัฒนาศักยภาพ..',
     coverImageUrl: '/assets/featured-card.png',
@@ -111,6 +116,7 @@ export const FALLBACK_SECONDARY_NEWS: HomeNewsItem[] = [
     id: 3,
     title: 'จากรุ่นพี่สู่รุ่นน้อง โครงการสนับสนุนอุปกรณ์การเรียนและห้องสมุดโรงเรียน',
     slug: 'scholarship-round-2',
+    href: '/news/scholarship-round-2',
     summary:
       'สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี เพื่อเป็นกำลังใจในการเรียนและสนับสนุนการพัฒนาศักยภาพ..',
     coverImageUrl: '/assets/featured-card.png',
@@ -122,6 +128,7 @@ export const FALLBACK_SECONDARY_NEWS: HomeNewsItem[] = [
     id: 4,
     title: 'จากรุ่นพี่สู่รุ่นน้อง กิจกรรมแนะแนวการศึกษาต่อและเส้นทางอาชีพสำหรับนักเรียน',
     slug: 'scholarship-round-3',
+    href: '/news/scholarship-round-3',
     summary:
       'สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี เพื่อเป็นกำลังใจในการเรียนและสนับสนุนการพัฒนาศักยภาพ..',
     coverImageUrl: '/assets/featured-card.png',
@@ -133,6 +140,7 @@ export const FALLBACK_SECONDARY_NEWS: HomeNewsItem[] = [
     id: 5,
     title: 'เชิญร่วมงานคืนสู่เหย้าพรหมานุสรณ์ สานสัมพันธ์ศิษย์เก่าทุกรุ่น ประจำปี 2569',
     slug: 'homecoming-2569',
+    href: '/news/homecoming-2569',
     summary:
       'ขอเชิญศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรีทุกรุ่น ร่วมพบปะสังสรรค์และร่วมกิจกรรมรำลึกความหลัง..',
     coverImageUrl: '/assets/featured-primary.png',
@@ -144,6 +152,7 @@ export const FALLBACK_SECONDARY_NEWS: HomeNewsItem[] = [
     id: 6,
     title: 'สรุปผลการประชุมคณะกรรมการสมาคมศิษย์เก่าฯ และการวางแผนโครงการปี 2570',
     slug: 'board-meeting-summary-2569',
+    href: '/news/board-meeting-summary-2569',
     summary:
       'รายงานความคืบหน้าโครงการสนับสนุนการศึกษาและกิจกรรมสาธารณประโยชน์ของสมาคมศิษย์เก่าฯ ประจำปี..',
     coverImageUrl: '/assets/featured-card.png',
@@ -188,20 +197,43 @@ export async function fetchHomeFeaturedNews(): Promise<{
     }
 
     const mapped: HomeNewsItem[] = json.data
-      .filter((item: any) => item.news)
-      .map((item: any, idx: number) => ({
-        id: item.news.id,
-        title: item.news.title,
-        slug: item.news.slug,
-        summary: item.news.summary ?? '',
-        coverImageUrl: resolveMediaUrl(
-          item.news.coverImageUrl,
-          idx === 0 ? '/assets/featured-primary.png' : '/assets/featured-card.png'
-        ),
-        categoryLabel: item.news.tags?.[0]?.name ?? 'ข่าวประชาสัมพันธ์',
-        categoryColor: item.news.tags?.[0]?.color ?? '#60a5fa',
-        dateLabel: formatThaiShortDate(item.news.publishedAt ?? item.news.createdAt),
-      }));
+      .filter((item: any) => item.news || item.poll)
+      .map((item: any, idx: number) => {
+        if (item.poll) {
+          return {
+            id: `poll-${item.poll.id}`,
+            title: item.poll.title,
+            slug: item.poll.slug,
+            href: `/vote/${item.poll.slug}`,
+            ctaLabel: 'ไปที่หน้าโหวต',
+            summary: item.poll.description ?? '',
+            coverImageUrl: resolveMediaUrl(
+              item.poll.coverImageUrl,
+              '/assets/vote/shirt-1.png'
+            ),
+            categoryLabel: 'โหวต',
+            categoryColor: '#c24a70',
+            dateLabel: `ปิดรับ ${formatThaiShortDate(item.poll.endsAt)}`,
+          };
+        }
+
+        const primaryTag = item.news.tags?.[0];
+        return {
+          id: `news-${item.news.id}`,
+          title: item.news.title,
+          slug: item.news.slug,
+          href: `/news/${item.news.slug}`,
+          ctaLabel: 'เปิดดูข่าวนี้',
+          summary: item.news.summary ?? '',
+          coverImageUrl: resolveMediaUrl(
+            item.news.coverImageUrl,
+            idx === 0 ? '/assets/featured-primary.png' : '/assets/featured-card.png'
+          ),
+          categoryLabel: primaryTag?.name ?? 'ข่าวสาร',
+          categoryColor: primaryTag?.color ?? '#60a5fa',
+          dateLabel: formatThaiShortDate(item.news.publishedAt ?? item.news.createdAt),
+        };
+      });
 
     if (mapped.length === 0) {
       return { primary: FALLBACK_PRIMARY_NEWS, secondary: FALLBACK_SECONDARY_NEWS };

@@ -74,11 +74,24 @@ export interface AdminNewsRecord {
 
 export interface AdminFeaturedNewsRecord {
   id: number;
-  newsId: number;
+  newsId: number | null;
+  pollId: number | null;
+  itemType: 'NEWS' | 'POLL';
   displayOrder: number;
   slotType: 'PRIMARY' | 'SECONDARY';
   secondaryRank: number | null;
-  news: AdminNewsRecord;
+  news: AdminNewsRecord | null;
+  poll: {
+    id: number;
+    title: string;
+    slug: string;
+    description: string | null;
+    status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+    startsAt: string;
+    endsAt: string;
+    createdAt: string;
+    coverImageUrl: string | null;
+  } | null;
 }
 
 export interface AdminMemberRecord {
@@ -388,10 +401,17 @@ export const adminApi = {
   async listFeaturedNews(): Promise<AdminFeaturedNewsRecord[]> {
     return requestJson('/api/featured-news');
   },
-  async addFeaturedNews(newsId: number, displayOrder?: number): Promise<AdminFeaturedNewsRecord> {
+  async addFeaturedNews(
+    input: { newsId?: number; pollId?: number; displayOrder?: number } | number,
+    displayOrder?: number
+  ): Promise<AdminFeaturedNewsRecord> {
+    const body =
+      typeof input === 'number'
+        ? { newsId: input, ...(displayOrder ? { displayOrder } : {}) }
+        : input;
     return requestJson('/api/featured-news', {
       method: 'POST',
-      body: JSON.stringify({ newsId, ...(displayOrder ? { displayOrder } : {}) }),
+      body: JSON.stringify(body),
     });
   },
 

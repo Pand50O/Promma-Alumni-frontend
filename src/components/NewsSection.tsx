@@ -38,7 +38,7 @@ export function NewsSection({ primary, secondary }: NewsSectionProps) {
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,780fr)_minmax(0,730fr)] gap-[24px] items-start">
           <Link
-            href={`/news/${primary.slug}`}
+            href={primary.href}
             className="block overflow-hidden bg-[#f3f4f6] aspect-[780/465] w-full"
           >
             <img
@@ -64,7 +64,7 @@ export function NewsSection({ primary, secondary }: NewsSectionProps) {
               </time>
             </div>
 
-            <Link href={`/news/${primary.slug}`} className="group">
+            <Link href={primary.href} className="group">
               <h3 className="font-bold text-[24px] lg:text-[32px] leading-[1.6] tracking-[0.48px] text-[#1f2022] group-hover:text-[#e0678a] transition-colors">
                 {primary.title}
               </h3>
@@ -75,10 +75,10 @@ export function NewsSection({ primary, secondary }: NewsSectionProps) {
             </p>
 
             <Link
-              href={`/news/${primary.slug}`}
+              href={primary.href}
               className="inline-flex items-center gap-[6px] font-bold text-[16px] leading-[1.6] text-[#2c3882] transition-colors hover:text-[#e0678a]"
             >
-              <span>เปิดดูข่าวนี้</span>
+              <span>{primary.ctaLabel ?? 'เปิดดูข่าวนี้'}</span>
               <img
                 src="/assets/icon-ext.svg"
                 alt=""
@@ -119,7 +119,7 @@ export function NewsSection({ primary, secondary }: NewsSectionProps) {
                     className="flex flex-col bg-white transition-shadow hover:shadow-md"
                   >
                     <Link
-                      href={`/news/${item.slug}`}
+                      href={item.href}
                       className="block aspect-[496/279] w-full overflow-hidden bg-[#f3f4f6]"
                     >
                       <img
@@ -143,7 +143,7 @@ export function NewsSection({ primary, secondary }: NewsSectionProps) {
                           {item.dateLabel}
                         </time>
                       </div>
-                      <Link href={`/news/${item.slug}`} className="group">
+                      <Link href={item.href} className="group">
                         <h3 className="line-clamp-2 font-bold text-[20px] xl:text-[24px] leading-[1.6] tracking-[0.24px] text-[#1f2022] group-hover:text-[#e0678a] transition-colors">
                           {item.title}
                         </h3>
