@@ -9,7 +9,6 @@ export type AdminSidebarKey =
   | 'Home'
   | 'About'
   | 'News'
-  | 'Calendar'
   | 'Vote'
   | 'Member'
   | 'Contact';
@@ -47,14 +46,6 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
     exact: false,
     icon: '/assets/admin/icon-news-inactive.svg',
     activeIcon: '/assets/admin/icon-news-active.svg',
-  },
-  {
-    key: 'Calendar',
-    label: 'ปฏิทินกิจกรรม',
-    href: '/admin/calendar',
-    exact: false,
-    icon: '/assets/admin/icon-calendar.svg',
-    activeIcon: '/assets/admin/icon-calendar-active.svg',
   },
   {
     key: 'Vote',
