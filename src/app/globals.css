@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+:root {
+  --deep-blue: #1f2022;
+  --medium-gray: #464646;
+  --subtle-gray: #535456;
+  --deep-ocean: #2c3882;
+  --category-blue: #60a5fa;
+  --sea-anemone: #e0678a;
+  --news-band: #faf9fd;
+  --calendar-border: #e4e7ee;
+  --card-border: #dfdfe2;
+  --footer-navy: #10213b;
+  --color-muted: #516071;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--deep-blue);
+  font-family: var(--font-anuphan), sans-serif;
+  overflow-x: hidden;
+}
+
+.font-noto-thai {
+  font-family: var(--font-noto-sans-thai), sans-serif;
+}
+
+/* Tiptap editor placeholder */
+.tiptap p.is-editor-empty:first-child::before {
+  color: #b4b8c5;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* FullCalendar theme matching Figma [F-05] Calendar */
+.promma-fc .fc {
+  --fc-border-color: #e4e7ee;
+  --fc-page-bg-color: #ffffff;
+  --fc-neutral-bg-color: #f6f7fb;
+  --fc-today-bg-color: #fff4f8;
+  --fc-event-bg-color: transparent;
+  --fc-event-border-color: transparent;
+  --fc-event-text-color: #1f2022;
+  font-family: var(--font-anuphan), sans-serif;
+}
+
+.promma-fc .fc-theme-standard .fc-scrollgrid {
+  border: none;
+}
+
+.promma-fc .fc-col-header-cell {
+  background-color: #f6f7fb;
+  height: 41px;
+  vertical-align: middle;
+}
+
+.promma-fc .fc-col-header-cell-cushion {
+  padding: 8px 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2022;
+}
+
+.promma-fc .fc-col-header-cell.fc-day-sun .fc-col-header-cell-cushion {
+  color: #c24a70;
+}
+
+.promma-fc .fc-daygrid-day-frame {
+  min-height: 122px;
+  padding: 4px;
+}
+
+.promma-fc .fc-daygrid-day-top {
+  flex-direction: row;
+  padding: 4px 4px 2px;
+}
+
+.promma-fc .fc-daygrid-day-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2022;
+  padding: 0;
+}
+
+.promma-fc .fc-day-sun .fc-daygrid-day-number {
+  color: #c24a70;
+}
+
+.promma-fc .fc-day-other {
+  background-color: #fafbfd;
+}
+
+.promma-fc .fc-day-other .fc-daygrid-day-number {
+  font-weight: 400;
+  color: #9ca3af;
+}
+
+.promma-fc .fc-day-today .fc-daygrid-day-number {
+  background-color: #e0678a;
+  color: #ffffff;
+}
+
+.promma-fc .fc-event,
+.promma-fc .fc-daygrid-event,
+.promma-fc .fc-h-event {
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 6px;
+  margin-top: 2px;
+  margin-bottom: 2px;
+  padding: 0 !important;
+  cursor: pointer;
+}
+
+.promma-fc .fc-event-main {
+  padding: 0 !important;
+  color: inherit !important;
+}
+
+.promma-fc .fc-daygrid-event:hover {
+  opacity: 0.88;
+}
+
+.promma-fc .fc-daygrid-more-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2c3882;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.promma-fc .fc-daygrid-more-link:hover {
+  color: #e0678a;
+  background-color: #fff4f8;
+}
+
+.promma-fc .fc-popover {
+  border-radius: 12px;
+  border: 1px solid #e4e7ee;
+  box-shadow: 0 12px 32px rgba(15, 33, 59, 0.16);
+  overflow: hidden;
+}
+
+.promma-fc .fc-popover-header {
+  background-color: #f6f7fb;
+  font-weight: 700;
+  color: #1f2022;
+  padding: 8px 12px;
+}
