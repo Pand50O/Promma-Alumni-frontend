@@ -185,7 +185,6 @@ export default function AdminCommitteePage() {
           {members &&
             GROUPS.map(({ key, title }, groupIndex) => {
               const list = lists[key];
-              const showAddCard = key === 'committee' || key === 'advisors' || list.length === 0;
               return (
                 <section
                   key={key}
@@ -302,22 +301,8 @@ export default function AdminCommitteePage() {
                         </div>
                       </li>
                     ))}
-                    {showAddCard && (
-                      <li className="w-full sm:w-[299px]">
-                        <button
-                          type="button"
-                          onClick={() => setEditing(null)}
-                          className="flex h-[485px] w-full cursor-pointer flex-col items-center justify-center gap-[12px] rounded-[14px] border-[1.5px] border-dashed border-[#c9ccd8] bg-white p-[24px] hover:border-[#c24a70]"
-                        >
-                          <span className="flex size-[56px] items-center justify-center rounded-full bg-[#fbeaf0]">
-                            <img src="/assets/admin/committee-plus-card.svg" alt="" width={26} height={26} />
-                          </span>
-                          <span className="text-[18px] font-bold text-[#c24a70]">เพิ่มกรรมการ</span>
-                          <span className="text-center text-[14px] font-light text-[#616161]">
-                            อัปโหลดรูป ใส่ชื่อ และเลือกตำแหน่ง
-                          </span>
-                        </button>
-                      </li>
+                    {list.length === 0 && (
+                      <li className="text-[14px] font-light text-[#616161]">ยังไม่มีรายชื่อ</li>
                     )}
                   </ul>
                 </section>
