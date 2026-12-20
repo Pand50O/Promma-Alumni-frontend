@@ -1,3 +1,6 @@
+import { FALLBACK_ABOUT, toAboutPageData, type AboutPageData } from './aboutContent';
+import { toContactData, type ContactData } from './contactContent';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export interface HomeBannerItem {
@@ -279,5 +282,84 @@ export async function fetchHomeFeaturedNews(): Promise<{
     };
   } catch {
     return { primary: FALLBACK_PRIMARY_NEWS, secondary: FALLBACK_SECONDARY_NEWS };
+  }
+}
+
+export interface CommitteeMember {
+  id: number | string;
+  name: string;
+  position: string;
+  generation?: string | null;
+  imageUrl: string;
+  displayOrder: number;
+}
+
+// ข้อมูลตามดีไซน์ Figma [F-08] ใช้เมื่อ API ใช้ไม่ได้หรือยังไม่มีข้อมูล
+export const FALLBACK_COMMITTEE_MEMBERS: CommitteeMember[] = [
+  { name: 'นายสมชาย วงศ์ประเสริฐ', position: 'ประธานสมาคม', generation: 'ศิษย์เก่ารุ่นที่ 18 (ปีการศึกษา 2526)', imageUrl: '/assets/members/president.webp' },
+  { name: 'นางพรทิพย์ ศรีสุข', position: 'อุปนายกสมาคม', imageUrl: '/assets/members/member-1.webp' },
+  { name: 'นายวีระพงษ์ แก้วมณี', position: 'เลขานุการ', imageUrl: '/assets/members/member-2.webp' },
+  { name: 'นางสาวกนกวรรณ ทองดี', position: 'เหรัญญิก', imageUrl: '/assets/members/member-3.webp' },
+  { name: 'นายธนากร ใจดี', position: 'กรรมการ', imageUrl: '/assets/members/member-4.webp' },
+  { name: 'นางวิไลวรรณ สุขสันต์', position: 'กรรมการ', imageUrl: '/assets/members/member-5.webp' },
+  { name: 'นายประเสริฐ บุญมา', position: 'กรรมการ', imageUrl: '/assets/members/member-6.webp' },
+  { name: 'นางอรุณี พึ่งบุญ', position: 'กรรมการ', imageUrl: '/assets/members/member-7.webp' },
+  { name: 'นายกิตติพัฒน์ มีสุข', position: 'กรรมการ', imageUrl: '/assets/members/member-9.webp' },
+  { name: 'นายณัฐวุฒิ เพชรรัตน์', position: 'กรรมการ', imageUrl: '/assets/members/member-8.webp' },
+].map((member, index) => ({ ...member, id: index + 1, displayOrder: index + 1 }));
+
+export async function fetchCommitteeMembers(): Promise<CommitteeMember[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/committee-members`, { cache: 'no-store' });
+    if (!res.ok) return FALLBACK_COMMITTEE_MEMBERS;
+    const json = await res.json();
+    if (!json?.success || !Array.isArray(json.data) || json.data.length === 0) {
+      return FALLBACK_COMMITTEE_MEMBERS;
+    }
+    return json.data.map((m: any) => ({
+      id: m.id,
+      name: m.name,
+      position: m.position,
+      generation: m.generation,
+      imageUrl: resolveMediaUrl(m.imageUrl, '/assets/logo.png'),
+      displayOrder: m.displayOrder,
+    }));
+  } catch {
+    return FALLBACK_COMMITTEE_MEMBERS;
+  }
+}
+
+/** ภาพแบนเนอร์หน้าคณะกรรมการ คืน null เมื่อยังไม่เคยบันทึกหรือเรียก API ไม่ได้ */
+export async function fetchMembersBanner(): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/pages/members`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.data?.bannerImageUrl ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchAboutPage(): Promise<AboutPageData> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/pages/about`, { cache: 'no-store' });
+    if (!res.ok) return FALLBACK_ABOUT;
+    const json = await res.json();
+    return json?.success ? toAboutPageData(json.data) : FALLBACK_ABOUT;
+  } catch {
+    return FALLBACK_ABOUT;
+  }
+}
+
+/** คืน null เมื่อยังไม่เคยบันทึกหรือเรียก API ไม่ได้ */
+export async function fetchContactPage(): Promise<ContactData | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/pages/contacts`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.success ? toContactData(json.data) : null;
+  } catch {
+    return null;
   }
 }

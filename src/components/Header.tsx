@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 const NAV_ITEMS = [
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
 ];
 
 export function Header() {
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -41,7 +43,7 @@ export function Header() {
               key={item.href}
               href={item.href}
               className={`whitespace-nowrap transition-colors hover:text-[#e0678a] ${
-                item.href === '/' ? 'text-[#1f2022] font-semibold' : ''
+                item.href === '/' && pathname === '/' ? 'text-[#1f2022] font-semibold' : ''
               }`}
             >
               {item.label}
