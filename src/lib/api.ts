@@ -1,3 +1,5 @@
+import { FALLBACK_ABOUT, toAboutPageData, type AboutPageData } from './aboutContent';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export interface HomeBannerItem {
@@ -323,5 +325,16 @@ export async function fetchCommitteeMembers(): Promise<CommitteeMember[]> {
     }));
   } catch {
     return FALLBACK_COMMITTEE_MEMBERS;
+  }
+}
+
+export async function fetchAboutPage(): Promise<AboutPageData> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/pages/about`, { cache: 'no-store' });
+    if (!res.ok) return FALLBACK_ABOUT;
+    const json = await res.json();
+    return json?.success ? toAboutPageData(json.data) : FALLBACK_ABOUT;
+  } catch {
+    return FALLBACK_ABOUT;
   }
 }

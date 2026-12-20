@@ -18,7 +18,7 @@ npm run build
 | Route | ไฟล์ | รายละเอียด | API ที่เรียก |
 | --- | --- | --- | --- |
 | `/` | `src/app/page.tsx` | หน้าแรก: popup ต้อนรับ, แบนเนอร์สไลด์, ข่าวเด่น + ข่าวรอง, ปฏิทินกิจกรรม | `/api/popups`, `/api/banners`, `/api/featured-news` |
-| `/about` | `src/app/about/page.tsx` | ความเป็นมาของสมาคม (Figma `[F-07] About`, node `248:5601`) | ไม่มี (เนื้อหาคงที่) |
+| `/about` | `src/app/about/page.tsx` | ความเป็นมาของสมาคม (Figma `[F-07] About`, node `248:5601`) | `GET /api/pages/about` (ถ้าเรียกไม่ได้หรือยังไม่เคยบันทึก ใช้เนื้อหาใน `src/lib/aboutContent.ts`) |
 | `/members` | `src/app/members/page.tsx` | คณะกรรมการบริหาร (Figma `[F-08] Member`, node `22:741`) | `/api/committee-members` |
 | `/news` | `src/app/news/page.tsx` | รายการข่าวสารทั้งหมด ค้นหาและกรองตามแท็ก | `/api/news`, `/api/tags` |
 | `/news/[slug]` | `src/app/news/[slug]/page.tsx` | รายละเอียดข่าวสาร + แสดงและดาวน์โหลดไฟล์แนบ PDF | `/api/news/:idOrSlug` |
@@ -33,6 +33,7 @@ npm run build
 | --- | --- | --- | --- |
 | `/admin/login` | `src/app/admin/login/page.tsx` | เข้าสู่ระบบผู้ดูแล (Figma `194:1285`) | `POST /api/auth/login` |
 | `/admin` | `src/app/admin/page.tsx` | จัดการหน้าแรก: แบนเนอร์, คลังรูปภาพ, ข่าวเด่น/ข่าวรอง (Figma `241:1633`) | `/api/banners`, `/api/media`, `/api/uploads`, `/api/featured-news` |
+| `/admin/about` | `src/app/admin/about/page.tsx` | จัดการหน้าเกี่ยวกับสมาคม: แบนเนอร์และช่วงเวลาความเป็นมา (Figma `334:2485`), ฟอร์มอยู่ที่ `src/components/admin/AboutEventForm.tsx` | `GET`/`PATCH /api/pages/about`, `POST /api/uploads/image` |
 | `/admin/news` | `src/app/admin/news/page.tsx` | รายการข่าวสารทั้งหมด (ค้นหา/กรองสถานะ/ลบ, Figma `297:5212`) | `/api/news`, `/api/tags` |
 | `/admin/news/new` | `src/app/admin/news/new/page.tsx` | สร้างข่าวสารใหม่ + อัปโหลดรูปปก/ไฟล์แนบ PDF | `POST /api/news`, `/api/uploads` |
 | `/admin/news/[id]` | `src/app/admin/news/[id]/page.tsx` | แก้ไขข่าวสารตาม ID | `GET/PATCH /api/news/:id`, `/api/uploads` |
@@ -65,5 +66,5 @@ npm run build
 
 ## หมายเหตุหน้า `/about`
 
-- เนื้อหาประวัติ 4 ช่วงปีอยู่ในค่าคงที่ `HISTORY` ในไฟล์หน้า เพราะ backend ยังไม่มี `/api/pages/about` (มีแค่ใน docs ของ backend)
+- เนื้อหาแก้ได้ที่ `/admin/about` ค่าตั้งต้น 4 ช่วงปีอยู่ใน `src/lib/aboutContent.ts`
 - รูปอยู่ใน `public/assets/about/` แปลงเป็น WebP จากรูปใน Figma

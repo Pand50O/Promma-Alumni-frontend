@@ -1,3 +1,4 @@
+import type { AboutPageData, AboutPageRecord } from './aboutContent';
 import { resolveMediaUrl } from './api';
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -193,6 +194,24 @@ export const adminApi = {
       mimeType: uploaded.mimeType,
       fileSize: uploaded.size,
     };
+  },
+
+  // About page ([F-07]) — คืน null เมื่อยังไม่เคยบันทึก
+  async getAboutPage(): Promise<AboutPageRecord | null> {
+    const res = await fetch(`${API_BASE_URL}/api/pages/about`, { cache: 'no-store' });
+    if (res.status === 404) return null;
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(`Request failed (${res.status})`);
+    return json.data;
+  },
+  async saveAboutPage(data: AboutPageData): Promise<AboutPageRecord> {
+    return requestJson('/api/pages/about', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        bannerImageUrl: data.bannerImageUrl,
+        metadata: { events: data.events },
+      }),
+    });
   },
 
   // Tags
