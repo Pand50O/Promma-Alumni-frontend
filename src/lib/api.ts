@@ -329,6 +329,18 @@ export async function fetchCommitteeMembers(): Promise<CommitteeMember[]> {
   }
 }
 
+/** ภาพแบนเนอร์หน้าคณะกรรมการ คืน null เมื่อยังไม่เคยบันทึกหรือเรียก API ไม่ได้ */
+export async function fetchMembersBanner(): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/pages/members`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.data?.bannerImageUrl ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchAboutPage(): Promise<AboutPageData> {
   try {
     const res = await fetch(`${API_BASE_URL}/api/pages/about`, { cache: 'no-store' });

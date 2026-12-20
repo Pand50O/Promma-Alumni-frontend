@@ -96,6 +96,23 @@ export interface AdminFeaturedNewsRecord {
   news: AdminNewsRecord;
 }
 
+export interface AdminMemberRecord {
+  id: number;
+  name: string;
+  position: string;
+  imageUrl: string | null;
+  bio: string | null;
+  displayOrder: number;
+}
+
+export interface CommitteeMemberPayload {
+  name: string;
+  position: string;
+  imageUrl: string;
+  bio?: string | null;
+  displayOrder?: number;
+}
+
 async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -115,7 +132,7 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
 }
 
 /** หน้าเนื้อหา คืน null เมื่อยังไม่เคยบันทึก */
-async function getPage<T>(slug: 'about' | 'contacts'): Promise<T | null> {
+async function getPage<T>(slug: 'about' | 'contacts' | 'members'): Promise<T | null> {
   const res = await fetch(`${API_BASE_URL}/api/pages/${slug}`, { cache: 'no-store' });
   if (res.status === 404) return null;
   const json = await res.json().catch(() => null);
@@ -225,6 +242,29 @@ export const adminApi = {
       method: 'PATCH',
       body: JSON.stringify({ bannerImageUrl, metadata }),
     });
+  },
+
+  // Committee members ([F-08])
+  getMembersPage: () => getPage<{ bannerImageUrl: string | null }>('members'),
+  saveMembersBanner: (bannerImageUrl: string) =>
+    requestJson('/api/pages/members', {
+      method: 'PATCH',
+      body: JSON.stringify({ bannerImageUrl }),
+    }),
+  listCommitteeMembers: () =>
+    requestJson<AdminMemberRecord[]>('/api/committee-members', { cache: 'no-store' }),
+  createCommitteeMember: (payload: CommitteeMemberPayload) =>
+    requestJson<AdminMemberRecord>('/api/committee-members', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateCommitteeMember: (id: number, payload: Partial<CommitteeMemberPayload>) =>
+    requestJson<AdminMemberRecord>(`/api/committee-members/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  async deleteCommitteeMember(id: number): Promise<void> {
+    await requestJson(`/api/committee-members/${id}`, { method: 'DELETE' });
   },
 
   // Tags

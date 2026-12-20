@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { MemberGrid, PresidentCard } from '@/components/CommitteeCards';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
-import { fetchCommitteeMembers } from '@/lib/api';
+import { fetchCommitteeMembers, fetchMembersBanner, resolveMediaUrl } from '@/lib/api';
+import { COMMITTEE_TERM, groupCommittee } from '@/lib/committee';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,21 +11,16 @@ export const metadata: Metadata = {
   title: 'คณะกรรมการบริหาร | สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี',
 };
 
-// ยังไม่มี endpoint สำหรับวาระ จึงกำหนดไว้ที่นี่
-const COMMITTEE_TERM = '2567 – 2569';
-
 export default async function MembersPage() {
-  const members = await fetchCommitteeMembers();
-  const president = members.find((m) => m.position.startsWith('ประธาน'));
-  const committee = members.filter((m) => m.position === 'กรรมการ');
-  const executives = members.filter((m) => m !== president && m.position !== 'กรรมการ');
+  const [members, banner] = await Promise.all([fetchCommitteeMembers(), fetchMembersBanner()]);
+  const { president, executives, committee, advisors } = groupCommittee(members);
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1">
         <img
-          src="/assets/members/hero.webp"
+          src={resolveMediaUrl(banner, '/assets/members/hero.webp')}
           alt="อาคารเรียนโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี"
           width={1920}
           height={327}
@@ -54,6 +50,18 @@ export default async function MembersPage() {
         >
           <MemberGrid members={committee} />
         </section>
+
+        {advisors.length > 0 && (
+          <section
+            aria-label="ที่ปรึกษาสมาคม"
+            className="flex flex-col items-center gap-[40px] bg-[#f9f9f9] px-6 pb-[80px] pt-[64px] lg:pb-[120px] lg:pt-[96px]"
+          >
+            <h2 className="text-[28px] font-bold leading-[1.2] text-[#1f2022] lg:text-[36px]">
+              ที่ปรึกษาสมาคม
+            </h2>
+            <MemberGrid members={advisors} />
+          </section>
+        )}
       </main>
       <Footer />
     </div>
