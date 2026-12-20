@@ -1,8 +1,21 @@
 import type { NextConfig } from 'next';
 
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(
+  /\/$/,
+  ''
+);
+
 const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
+  },
+  async rewrites() {
+    return [
+      {
+        source: '/uploads/:path*',
+        destination: `${API_BASE_URL}/uploads/:path*`,
+      },
+    ];
   },
 };
 

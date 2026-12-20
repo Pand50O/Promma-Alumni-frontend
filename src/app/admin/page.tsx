@@ -255,6 +255,11 @@ export default function AdminHomepageManager() {
     setHasUnsavedChanges(true);
   }
 
+  function handleRemovePrimary() {
+    setPrimaryNewsId(null);
+    setHasUnsavedChanges(true);
+  }
+
   function handleRemoveSecondary(newsId: number) {
     setSecondaryNewsIds((prev) => prev.filter((id) => id !== newsId));
     setHasUnsavedChanges(true);
@@ -782,6 +787,21 @@ export default function AdminHomepageManager() {
                               />
                               <span>ข่าวเด่น</span>
                             </span>
+                            <button
+                              type="button"
+                              aria-label="ลบออกจากข่าวเด่น"
+                              title="นำออกจากข่าวเด่น"
+                              onClick={handleRemovePrimary}
+                              className="absolute right-2.5 top-2.5 flex h-[24px] w-[24px] items-center justify-center rounded-full bg-white shadow hover:bg-[#fff3f6] cursor-pointer"
+                            >
+                              <img
+                                src="/assets/admin/icon-x.svg"
+                                alt=""
+                                width={12}
+                                height={12}
+                                className="h-[12px] w-[12px]"
+                              />
+                            </button>
                           </div>
 
                           <div className="flex flex-1 flex-col gap-2.5 min-w-0">
@@ -1005,7 +1025,12 @@ export default function AdminHomepageManager() {
                             </div>
 
                             {isPrimary ? (
-                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#c24a70] px-2.5 py-1 text-[12px] font-bold text-white">
+                              <button
+                                type="button"
+                                title="คลิกเพื่อยกเลิกการเลือกข่าวเด่น"
+                                onClick={handleRemovePrimary}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#c24a70] px-2.5 py-1 text-[12px] font-bold text-white transition-colors hover:bg-[#e0678a] cursor-pointer"
+                              >
                                 <img
                                   src="/assets/admin/icon-star.svg"
                                   alt=""
@@ -1014,11 +1039,16 @@ export default function AdminHomepageManager() {
                                   className="h-[12px] w-[12px]"
                                 />
                                 ข่าวเด่น
-                              </span>
+                              </button>
                             ) : isSecondary ? (
-                              <span className="shrink-0 rounded-full bg-[#e6e9f5] px-2.5 py-1 text-[12px] font-bold text-[#2c3882]">
+                              <button
+                                type="button"
+                                title="คลิกเพื่อยกเลิกการเลือกข่าวรอง"
+                                onClick={() => handleRemoveSecondary(item.id)}
+                                className="shrink-0 rounded-full bg-[#e6e9f5] px-2.5 py-1 text-[12px] font-bold text-[#2c3882] transition-colors hover:bg-[#d7ddf0] hover:text-[#e0678a] cursor-pointer"
+                              >
                                 ข่าวรอง #{secondaryIdx + 1}
-                              </span>
+                              </button>
                             ) : (
                               <div className="flex shrink-0 items-center gap-1.5">
                                 <button

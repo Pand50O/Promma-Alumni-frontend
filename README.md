@@ -1,6 +1,6 @@
 # Promma-Alumni-frontend
 
-เว็บไซต์สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี (Next.js App Router + React + Tailwind CSS v4)
+เว็บไซต์สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี (Next.js 15 App Router + React 19 + Tailwind CSS v4)
 
 ## การรัน
 
@@ -8,27 +8,52 @@
 npm install
 npm run dev        # http://localhost:3000
 npm run typecheck
+npm run build
 ```
 
 ตั้งค่า URL ของ backend ด้วย `NEXT_PUBLIC_API_URL` (ดู `.env.local.example` ค่าเริ่มต้น `http://localhost:4000`)
 
-## หน้าที่มี
+## หน้าที่มี (Public)
 
 | Route | ไฟล์ | รายละเอียด | API ที่เรียก |
 | --- | --- | --- | --- |
-| `/` | `src/app/page.tsx` | หน้าแรก: popup, แบนเนอร์, ข่าวเด่น, ปฏิทิน | `/api/popups`, `/api/banners`, `/api/featured-news` |
+| `/` | `src/app/page.tsx` | หน้าแรก: popup ต้อนรับ, แบนเนอร์สไลด์, ข่าวเด่น + ข่าวรอง, ปฏิทินกิจกรรม | `/api/popups`, `/api/banners`, `/api/featured-news` |
 | `/about` | `src/app/about/page.tsx` | ความเป็นมาของสมาคม (Figma `[F-07] About`, node `248:5601`) | ไม่มี (เนื้อหาคงที่) |
 | `/members` | `src/app/members/page.tsx` | คณะกรรมการบริหาร (Figma `[F-08] Member`, node `22:741`) | `/api/committee-members` |
+| `/news` | `src/app/news/page.tsx` | รายการข่าวสารทั้งหมด ค้นหาและกรองตามแท็ก | `/api/news`, `/api/tags` |
+| `/news/[slug]` | `src/app/news/[slug]/page.tsx` | รายละเอียดข่าวสาร + แสดงและดาวน์โหลดไฟล์แนบ PDF | `/api/news/:idOrSlug` |
+| `/vote` | `src/app/vote/page.tsx` | รายการกิจกรรมโหวตศิษย์เก่า | `/api/polls` |
+| `/vote/[slug]` | `src/app/vote/[slug]/page.tsx` | หน้าโหวต 2 ขั้นตอน (ยืนยันตัวตน + เลือกแบบ, Figma `[F-06] Vote`, node `248:5733`) | `/api/polls/:idOrSlug`, `POST /api/polls/:id/vote` |
 
-ฟังก์ชันเรียก API อยู่ใน `src/lib/api.ts` และใช้ข้อมูล fallback เมื่อ API ใช้ไม่ได้หรือไม่มีข้อมูล
+## หน้าที่มี (Admin)
 
-## Component
+ทุกเส้นทาง `/admin/*` (ยกเว้น `/admin/login`) ถูกป้องกันด้วย Server-side Middleware (`src/middleware.ts`) ที่ตรวจสอบ HttpOnly cookie `access_token` ผ่าน `GET /api/auth/me` ก่อน render หน้าเว็บ
 
-| ไฟล์ | ใช้ที่ |
-| --- | --- |
-| `Header.tsx`, `Footer.tsx` | ทุกหน้า |
-| `HeroBanner.tsx`, `NewsSection.tsx`, `ActivityCalendarSection.tsx`, `WelcomePopup.tsx` | หน้าแรก |
-| `CommitteeCards.tsx` (`PresidentCard`, `MemberGrid`) | `/members` |
+| Route | ไฟล์ | รายละเอียด | API ที่เรียก |
+| --- | --- | --- | --- |
+| `/admin/login` | `src/app/admin/login/page.tsx` | เข้าสู่ระบบผู้ดูแล (Figma `194:1285`) | `POST /api/auth/login` |
+| `/admin` | `src/app/admin/page.tsx` | จัดการหน้าแรก: แบนเนอร์, คลังรูปภาพ, ข่าวเด่น/ข่าวรอง (Figma `241:1633`) | `/api/banners`, `/api/media`, `/api/uploads`, `/api/featured-news` |
+| `/admin/news` | `src/app/admin/news/page.tsx` | รายการข่าวสารทั้งหมด (ค้นหา/กรองสถานะ/ลบ, Figma `297:5212`) | `/api/news`, `/api/tags` |
+| `/admin/news/new` | `src/app/admin/news/new/page.tsx` | สร้างข่าวสารใหม่ + อัปโหลดรูปปก/ไฟล์แนบ PDF | `POST /api/news`, `/api/uploads` |
+| `/admin/news/[id]` | `src/app/admin/news/[id]/page.tsx` | แก้ไขข่าวสารตาม ID | `GET/PATCH /api/news/:id`, `/api/uploads` |
+
+## โครงสร้างหลัก (`src/`)
+
+- `src/middleware.ts` — ตรวจสิทธิ์ `ADMIN` ฝั่งเซิร์ฟเวอร์ก่อนเข้า `/admin/*`
+- `src/lib/`
+  - `api.ts` — API หน้าแรก & คณะกรรมการ + ข้อมูล fallback
+  - `newsApi.ts` — API ข่าวสารฝั่ง Public + helper แปลงวันที่ไทย
+  - `voteApi.ts` — API โหวตฝั่ง Public + ข้อมูลตัวอย่างตาม Figma
+  - `adminApi.ts` — API ฝั่ง Admin ทั้งหมด (`credentials: 'include'`)
+- `src/components/`
+  - `Header.tsx`, `Footer.tsx` — ใช้ทุกหน้า Public
+  - `HeroBanner.tsx`, `NewsSection.tsx`, `ActivityCalendarSection.tsx`, `WelcomePopup.tsx` — หน้าแรก
+  - `CommitteeCards.tsx` (`PresidentCard`, `MemberGrid`) — หน้า `/members`
+  - `VotePollClient.tsx` — ฟอร์มและระบบโหวตหน้า `/vote/[slug]`
+- `src/components/admin/`
+  - `AdminSidebar.tsx` — แถบเมนูด้านซ้ายของระบบ Admin (Figma `241:1597`)
+  - `NewsEditorForm.tsx` — ฟอร์มสร้าง/แก้ไขข่าวสาร
+  - `DeleteNewsModal.tsx` — โมดัลยืนยันการลบข่าวสาร
 
 ## หมายเหตุหน้า `/members`
 

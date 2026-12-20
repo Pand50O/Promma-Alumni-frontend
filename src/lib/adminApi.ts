@@ -51,16 +51,38 @@ export interface AdminBannerRecord {
   };
 }
 
+export interface AdminTagRecord {
+  id: number;
+  name: string;
+  slug: string;
+  color: string;
+  scope: 'NEWS' | 'ACTIVITY' | 'BOTH';
+}
+
+export interface AdminNewsAttachment {
+  id?: number;
+  fileType: 'IMAGE' | 'PDF';
+  fileUrl: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  displayOrder: number;
+}
+
 export interface AdminNewsRecord {
   id: number;
   title: string;
   slug: string;
   summary: string | null;
+  body?: string;
   coverImageUrl: string | null;
   status: 'DRAFT' | 'PUBLISHED' | 'SCHEDULED';
   publishedAt: string | null;
   createdAt: string;
+  updatedAt?: string;
   tags?: Array<{ id: number; name: string; color: string }>;
+  attachments?: AdminNewsAttachment[];
+  featuredNews?: { id: number; displayOrder: number } | null;
 }
 
 export interface AdminFeaturedNewsRecord {
@@ -143,6 +165,51 @@ export const adminApi = {
     };
   },
 
+  async uploadFile(file: File, newsTitle?: string): Promise<MediaAssetItem> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (newsTitle) {
+      formData.append('newsTitle', newsTitle);
+    }
+    const uploaded = await requestJson<{
+      id: number;
+      title: string;
+      fileType: 'IMAGE' | 'PDF';
+      url: string;
+      fileName: string;
+      mimeType: string;
+      size: number;
+    }>('/api/uploads/file', {
+      method: 'POST',
+      body: formData,
+    });
+
+    return {
+      id: uploaded.id,
+      title: uploaded.title,
+      fileType: uploaded.fileType,
+      fileUrl: uploaded.url,
+      originalFileName: uploaded.fileName,
+      mimeType: uploaded.mimeType,
+      fileSize: uploaded.size,
+    };
+  },
+
+  // Tags
+  async listTags(): Promise<AdminTagRecord[]> {
+    return requestJson('/api/tags');
+  },
+  async createTag(payload: {
+    name: string;
+    color: string;
+    scope?: 'NEWS' | 'ACTIVITY' | 'BOTH';
+  }): Promise<AdminTagRecord> {
+    return requestJson('/api/tags', {
+      method: 'POST',
+      body: JSON.stringify({ scope: 'NEWS', ...payload }),
+    });
+  },
+
   // Popups
   async listPopups(): Promise<AdminPopupRecord[]> {
     return requestJson('/api/popups?includeInactive=true');
@@ -214,6 +281,45 @@ export const adminApi = {
   // News & Featured News
   async listAllNews(): Promise<AdminNewsRecord[]> {
     return requestJson('/api/news?includeUnpublished=true&limit=100');
+  },
+  async getNewsById(id: string | number): Promise<AdminNewsRecord> {
+    return requestJson(`/api/news/${id}`);
+  },
+  async createNews(payload: {
+    title: string;
+    summary?: string | null;
+    body: string;
+    coverImageUrl?: string | null;
+    status: 'DRAFT' | 'PUBLISHED' | 'SCHEDULED';
+    publishedAt?: string | null;
+    tagIds?: number[];
+    attachments?: AdminNewsAttachment[];
+  }): Promise<AdminNewsRecord> {
+    return requestJson('/api/news', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  async updateNews(
+    id: number,
+    payload: {
+      title?: string;
+      summary?: string | null;
+      body?: string;
+      coverImageUrl?: string | null;
+      status?: 'DRAFT' | 'PUBLISHED' | 'SCHEDULED';
+      publishedAt?: string | null;
+      tagIds?: number[];
+      attachments?: AdminNewsAttachment[];
+    }
+  ): Promise<AdminNewsRecord> {
+    return requestJson(`/api/news/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+  async deleteNews(id: number): Promise<void> {
+    await requestJson(`/api/news/${id}`, { method: 'DELETE' });
   },
   async listFeaturedNews(): Promise<AdminFeaturedNewsRecord[]> {
     return requestJson('/api/featured-news');
