@@ -106,23 +106,33 @@ export function formatRemainingTime(endsAtIso: string, isOpen: boolean): string 
   return `${hours} ชั่วโมง`;
 }
 
-export async function fetchPublicPolls(): Promise<PublicPoll[]> {
+export async function fetchPublicPolls(options?: {
+  allowFallback?: boolean;
+}): Promise<PublicPoll[]> {
+  const allowFallback = options?.allowFallback ?? true;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/polls?limit=20`, { cache: 'no-store' });
-    if (!res.ok) return [FALLBACK_POLL];
+    const res = await fetch(`${API_BASE_URL}/api/polls?limit=50`, { cache: 'no-store' });
+    if (!res.ok) return allowFallback ? [FALLBACK_POLL] : [];
     const json = await res.json();
     if (!json?.success || !Array.isArray(json.data) || json.data.length === 0) {
-      return [FALLBACK_POLL];
+      return allowFallback ? [FALLBACK_POLL] : [];
     }
     return json.data as PublicPoll[];
   } catch {
-    return [FALLBACK_POLL];
+    return allowFallback ? [FALLBACK_POLL] : [];
   }
 }
 
 export async function fetchPublicPollDetail(idOrSlug: string): Promise<PublicPoll | null> {
+  let normalized = idOrSlug;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/polls/${encodeURIComponent(idOrSlug)}`, {
+    normalized = decodeURIComponent(idOrSlug);
+  } catch {
+    // Keep original if malformed
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/polls/${encodeURIComponent(normalized)}`, {
       cache: 'no-store',
     });
     if (res.ok) {
@@ -135,7 +145,7 @@ export async function fetchPublicPollDetail(idOrSlug: string): Promise<PublicPol
     // Fallback below if slug matches demo poll
   }
 
-  if (idOrSlug === FALLBACK_POLL.slug || idOrSlug === 'demo' || idOrSlug === '1') {
+  if (normalized === FALLBACK_POLL.slug || normalized === 'demo' || normalized === '1') {
     return FALLBACK_POLL;
   }
 

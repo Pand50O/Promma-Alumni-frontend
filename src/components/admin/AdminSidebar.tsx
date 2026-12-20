@@ -58,7 +58,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   {
     key: 'Vote',
     label: 'โหวต',
-    href: '/admin/polls',
+    href: '/admin/vote',
     exact: false,
     icon: '/assets/admin/icon-vote.svg',
     activeIcon: '/assets/admin/icon-vote-active.svg',

@@ -7,6 +7,7 @@ import {
   formatThaiShortDate,
   resolveMediaUrl,
 } from '@/lib/newsApi';
+import { fetchPublicPolls, type PublicPoll } from '@/lib/voteApi';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,16 +27,36 @@ export default async function PublicNewsListPage({ searchParams }: NewsPageProps
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
   const order = sp.order === 'asc' ? 'asc' : 'desc';
 
-  const [{ items, meta }, tags] = await Promise.all([
-    fetchPublicNewsList({
-      q: query || undefined,
-      tag: activeTag || undefined,
-      page,
-      limit: 12,
-      order,
-    }),
+  const isVoteOnly = activeTag === 'vote';
+
+  const [{ items, meta }, tags, allPolls] = await Promise.all([
+    isVoteOnly
+      ? Promise.resolve({
+          items: [],
+          meta: { page: 1, limit: 12, total: 0, totalPages: 1 },
+        })
+      : fetchPublicNewsList({
+          q: query || undefined,
+          tag: activeTag || undefined,
+          page,
+          limit: 12,
+          order,
+        }),
     fetchPublicTags(),
+    !activeTag || isVoteOnly ? fetchPublicPolls() : Promise.resolve([] as PublicPoll[]),
   ]);
+
+  const matchingPolls = allPolls.filter((poll) => {
+    if (!query) return true;
+    const qLower = query.toLowerCase();
+    return (
+      poll.title.toLowerCase().includes(qLower) ||
+      (poll.description ?? '').toLowerCase().includes(qLower)
+    );
+  });
+
+  const showPolls = isVoteOnly || (!activeTag && page === 1);
+  const displayedPolls = showPolls ? matchingPolls : [];
 
   function buildHref(overrides: { q?: string; tag?: string; page?: number; order?: string }) {
     const next = new URLSearchParams();
@@ -85,6 +106,16 @@ export default async function PublicNewsListPage({ searchParams }: NewsPageProps
             >
               ทั้งหมด
             </Link>
+            <Link
+              href={buildHref({ tag: 'vote', page: 1 })}
+              className={`rounded-full px-4 py-1.5 text-[16px] font-medium transition-colors ${
+                isVoteOnly
+                  ? 'bg-[#c24a70] font-bold text-white'
+                  : 'border border-[#f3c6d3] bg-[#fff5f8] text-[#c24a70] hover:border-[#e0678a] hover:text-[#e0678a]'
+              }`}
+            >
+              โหวต
+            </Link>
             {tags.map((tag) => {
               const isSelected = activeTag === tag.slug || activeTag === String(tag.id);
               return (
@@ -121,16 +152,78 @@ export default async function PublicNewsListPage({ searchParams }: NewsPageProps
           </form>
         </div>
 
-        {/* 3-Column News Card Grid */}
-        {items.length === 0 ? (
+        {/* 3-Column News & Vote Card Grid */}
+        {items.length === 0 && displayedPolls.length === 0 ? (
           <div className="rounded-[16px] border border-dashed border-[#c9ccd8] bg-[#faf9fd] py-20 text-center">
-            <p className="font-bold text-[20px] text-[#1f2022]">ยังไม่มีข่าวสารในหมวดหมู่นี้</p>
+            <p className="font-bold text-[20px] text-[#1f2022]">
+              {isVoteOnly ? 'ยังไม่มีกิจกรรมโหวตในขณะนี้' : 'ยังไม่มีข่าวสารในหมวดหมู่นี้'}
+            </p>
             <p className="mt-2 text-[16px] font-light text-[#616161]">
-              ลองเลือกหมวดหมู่อื่น หรือเพิ่มข่าวใหม่ได้จากหน้า Admin
+              {isVoteOnly
+                ? 'สามารถสร้างกิจกรรมโหวตใหม่ได้จากหน้า Admin (/admin/vote)'
+                : 'ลองเลือกหมวดหมู่อื่น หรือเพิ่มข่าวใหม่ได้จากหน้า Admin'}
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-[36px] xl:gap-x-[51px] gap-y-[44px]">
+            {displayedPolls.map((poll) => {
+              const previewImage = poll.options[0]?.imageUrl
+                ? resolveMediaUrl(poll.options[0].imageUrl, '/assets/vote/shirt-1.png')
+                : '/assets/vote/shirt-1.png';
+              return (
+                <article
+                  key={`poll-${poll.slug}`}
+                  className="group flex flex-col overflow-hidden rounded-[8px] border border-[#f3c6d3] bg-white transition-shadow hover:shadow-md"
+                >
+                  <Link
+                    href={`/vote/${poll.slug}`}
+                    className="relative block aspect-[496/279] w-full overflow-hidden bg-[#fcf3ea]"
+                  >
+                    <img
+                      src={previewImage}
+                      alt={poll.title}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                    <span
+                      className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[13px] font-bold ${
+                        poll.isOpen
+                          ? 'bg-[#e7f5ec] text-[#17693a]'
+                          : 'bg-[#f1f3f5] text-[#616161]'
+                      }`}
+                    >
+                      <span
+                        className={`size-1.5 rounded-full ${
+                          poll.isOpen ? 'bg-[#17693a]' : 'bg-[#616161]'
+                        }`}
+                      />
+                      {poll.isOpen ? 'เปิดรับการโหวต' : 'ปิดรับโหวตแล้ว'}
+                    </span>
+                  </Link>
+
+                  <div className="flex flex-1 flex-col gap-[10px] px-[20px] pt-[20px] pb-[24px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center rounded-[4px] border-[1.5px] border-[#c24a70] bg-[#fff5f8] px-[10px] py-[2px] font-bold text-[14px] text-[#c24a70]">
+                        โหวต
+                      </span>
+                      <time className="font-medium text-[16px] text-[#464646] whitespace-nowrap">
+                        ปิดรับ {formatThaiShortDate(poll.endsAt)}
+                      </time>
+                    </div>
+
+                    <Link href={`/vote/${poll.slug}`}>
+                      <h2 className="line-clamp-2 font-bold text-[22px] leading-[1.55] text-[#1f2022] transition-colors group-hover:text-[#e0678a]">
+                        {poll.title}
+                      </h2>
+                    </Link>
+
+                    <p className="line-clamp-2 font-medium text-[16px] leading-[1.6] text-[#464646]">
+                      {poll.description ?? ''}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+
             {items.map((item) => {
               const primaryTag = item.tags?.[0];
               return (

@@ -113,6 +113,55 @@ export interface CommitteeMemberPayload {
   displayOrder?: number;
 }
 
+export interface AdminPollOptionInput {
+  label: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  displayOrder?: number;
+}
+
+export interface AdminPollOptionRecord {
+  id: number;
+  label: string;
+  description: string | null;
+  imageUrl: string | null;
+  displayOrder: number;
+  voteCount: number | null;
+  percentage: number | null;
+}
+
+export interface AdminPollRecord {
+  id: number;
+  title: string;
+  slug: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+  showResultsPublic: boolean;
+  newsId: number | null;
+  isOpen: boolean;
+  totalVotes: number | null;
+  createdAt: string;
+  updatedAt: string;
+  options: AdminPollOptionRecord[];
+}
+
+export interface AdminPollVoteRecord {
+  id: number;
+  pollId: number;
+  optionId: number;
+  firstName: string;
+  lastName: string;
+  generation: string;
+  phone: string;
+  createdAt: string;
+  option: {
+    id: number;
+    label: string;
+    displayOrder: number;
+  };
+}
 async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -401,6 +450,55 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify({ newsId, ...(displayOrder ? { displayOrder } : {}) }),
     });
+  },
+
+  // Polls ([F-06] Vote)
+  async listAllPolls(): Promise<AdminPollRecord[]> {
+    return requestJson('/api/polls?includeDrafts=true&limit=100');
+  },
+  async getPollById(id: string | number): Promise<AdminPollRecord> {
+    return requestJson(`/api/polls/${id}`);
+  },
+  async createPoll(payload: {
+    title: string;
+    slug?: string;
+    description?: string | null;
+    startsAt: string;
+    endsAt: string;
+    status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+    showResultsPublic: boolean;
+    newsId?: number | null;
+    options: AdminPollOptionInput[];
+  }): Promise<AdminPollRecord> {
+    return requestJson('/api/polls', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  async updatePoll(
+    id: number,
+    payload: {
+      title?: string;
+      slug?: string;
+      description?: string | null;
+      startsAt?: string;
+      endsAt?: string;
+      status?: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+      showResultsPublic?: boolean;
+      newsId?: number | null;
+      options?: AdminPollOptionInput[];
+    }
+  ): Promise<AdminPollRecord> {
+    return requestJson(`/api/polls/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+  async deletePoll(id: number): Promise<void> {
+    await requestJson(`/api/polls/${id}`, { method: 'DELETE' });
+  },
+  async listPollVotes(id: number): Promise<AdminPollVoteRecord[]> {
+    return requestJson(`/api/polls/${id}/votes`);
   },
   async reorderFeaturedNews(orderedIds: number[]): Promise<AdminFeaturedNewsRecord[]> {
     return requestJson('/api/featured-news/reorder', {

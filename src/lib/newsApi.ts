@@ -95,8 +95,15 @@ export async function fetchPublicNewsList(params: {
 }
 
 export async function fetchPublicNewsDetail(slugOrId: string): Promise<PublicNewsItem | null> {
+  let normalized = slugOrId;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/news/${encodeURIComponent(slugOrId)}`, {
+    normalized = decodeURIComponent(slugOrId);
+  } catch {
+    // Keep original if malformed
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/news/${encodeURIComponent(normalized)}`, {
       cache: 'no-store',
     });
     if (!res.ok) return null;
