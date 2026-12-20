@@ -11,15 +11,6 @@ export interface HomeBannerItem {
   linkUrl?: string | null;
 }
 
-export interface HomePopupItem {
-  id: number;
-  title: string;
-  description?: string | null;
-  imageUrl: string;
-  linkUrl?: string | null;
-  displayOrder: number;
-}
-
 export interface HomeNewsItem {
   id: number;
   title: string;
@@ -161,66 +152,6 @@ export const FALLBACK_SECONDARY_NEWS: HomeNewsItem[] = [
     dateLabel: '28 พ.ย. 2569',
   },
 ];
-
-export const FALLBACK_POPUPS: HomePopupItem[] = [
-  {
-    id: 1,
-    title: 'ขอเชิญศิษย์เก่าร่วมงาน\nประชุมใหญ่สามัญประจำปี',
-    description:
-      'สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี\nดูรายละเอียดวัน เวลา และสถานที่ได้ที่ปฏิทินกิจกรรม',
-    imageUrl: '/assets/popup-image.png',
-    linkUrl: '/calendar',
-    displayOrder: 1,
-  },
-  {
-    id: 2,
-    title: 'เปิดรับสมัครและสมทบทุน\nมอบทุนการศึกษาประจำปี 2569',
-    description:
-      'ร่วมเป็นส่วนหนึ่งในการสนับสนุนโอกาสทางการศึกษาให้แก่นักเรียนโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี',
-    imageUrl: '/assets/featured-primary.png',
-    linkUrl: '/news',
-    displayOrder: 2,
-  },
-  {
-    id: 3,
-    title: 'งานคืนสู่เหย้าพรหมานุสรณ์\nสานสัมพันธ์ศิษย์เก่าทุกรุ่น',
-    description:
-      'พบปะเพื่อนร่วมรุ่นและอาจารย์ พร้อมกิจกรรมมากมายตลอดงาน ติดตามกำหนดการได้ที่หน้าปฏิทินกิจกรรม',
-    imageUrl: '/assets/hero-banner.png',
-    linkUrl: '/calendar',
-    displayOrder: 3,
-  },
-  {
-    id: 4,
-    title: 'ติดตามข่าวสารและกิจกรรม\nผ่านช่องทาง LINE และ Facebook',
-    description:
-      'ไม่พลาดทุกการอัปเดตจากสมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี',
-    imageUrl: '/assets/popup-image.png',
-    linkUrl: '/contacts',
-    displayOrder: 4,
-  },
-];
-
-export async function fetchHomePopups(): Promise<HomePopupItem[]> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/popups`, { cache: 'no-store' });
-    if (!res.ok) return FALLBACK_POPUPS;
-    const json = await res.json();
-    if (!json?.success || !Array.isArray(json.data) || json.data.length === 0) {
-      return FALLBACK_POPUPS;
-    }
-    return json.data.map((p: any) => ({
-      id: p.id,
-      title: p.title,
-      description: p.description,
-      imageUrl: resolveMediaUrl(p.media?.fileUrl, '/assets/popup-image.png'),
-      linkUrl: p.linkUrl,
-      displayOrder: p.displayOrder,
-    }));
-  } catch {
-    return FALLBACK_POPUPS;
-  }
-}
 
 export async function fetchHomeBanners(): Promise<HomeBannerItem[]> {
   try {

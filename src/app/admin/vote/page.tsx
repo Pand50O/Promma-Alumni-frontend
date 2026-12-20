@@ -142,7 +142,7 @@ export default function AdminVoteListPage() {
 
       <div className="flex flex-1 flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#e2e4ec] bg-white px-5 sm:px-8 py-5">
+        <header className="z-30 border-b border-[#e2e4ec] bg-white px-5 sm:px-8 py-5 lg:sticky lg:top-0">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2.5">

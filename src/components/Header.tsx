@@ -19,8 +19,8 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-transparent">
-      <div className="mx-auto flex h-[88px] lg:h-[110px] max-w-[1920px] items-center justify-between px-4 sm:px-6 lg:pl-[32px] lg:pr-[64px] xl:pl-[40px] xl:pr-[96px]">
-        <Link href="/" className="flex items-center gap-[8px] shrink-0">
+      <div className="mx-auto flex h-[88px] lg:h-[110px] max-w-[1920px] items-center justify-between gap-1 px-4 sm:px-6 lg:pl-[32px] lg:pr-[64px] xl:pl-[40px] xl:pr-[40px] min-[1440px]:pr-[96px]">
+        <Link href="/" className="flex items-center gap-[8px] min-w-0">
           <img
             src="/assets/logo.png"
             alt="ตราโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี"
@@ -30,13 +30,16 @@ export function Header() {
           />
           <div className="font-medium text-[#1f2022] text-[15px] sm:text-[18px] lg:text-[20px] leading-[1.45] lg:leading-[1.6]">
             <p className="mb-0">สมาคมศิษย์เก่า</p>
-            <p>โรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี</p>
+            <p>
+              <span className="inline-block">โรงเรียนพรหมานุสรณ์</span>
+              <span className="inline-block">จังหวัดเพชรบุรี</span>
+            </p>
           </div>
         </Link>
 
         <nav
           aria-label="เมนูหลัก"
-          className="hidden xl:flex items-center gap-[40px] 2xl:gap-[56px] font-medium text-[20px] leading-[1.6] text-[#464646]"
+          className="hidden xl:flex items-center gap-[24px] min-[1440px]:gap-[40px] 2xl:gap-[56px] font-medium text-[20px] leading-[1.6] text-[#464646]"
         >
           {NAV_ITEMS.map((item) => (
             <Link

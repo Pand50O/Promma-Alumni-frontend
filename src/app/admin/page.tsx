@@ -393,7 +393,7 @@ export default function AdminHomepageManager() {
 
       <div className="flex flex-1 flex-col min-w-0">
         {/* Sticky Top Header */}
-        <header className="sticky top-0 z-30 border-b border-[#e2e4ec] bg-white px-5 sm:px-8 py-4">
+        <header className="z-30 border-b border-[#e2e4ec] bg-white px-5 sm:px-8 py-4 lg:sticky lg:top-0">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-3">

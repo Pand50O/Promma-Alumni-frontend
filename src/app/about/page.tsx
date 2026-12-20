@@ -42,7 +42,7 @@ export default async function AboutPage() {
                   index % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'
                 }`}
               >
-                <div className="flex min-w-0 flex-col gap-[16px] lg:flex-1">
+                <div className="flex min-w-0 flex-col gap-[16px] break-words lg:flex-1">
                   <p className="text-[32px] font-bold leading-[1.2] tracking-[0.015em] text-[#c24a70] lg:text-[40px]">
                     พ.ศ. {item.year}
                   </p>
