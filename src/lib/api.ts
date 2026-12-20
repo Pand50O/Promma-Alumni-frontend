@@ -1,4 +1,5 @@
 import { FALLBACK_ABOUT, toAboutPageData, type AboutPageData } from './aboutContent';
+import { toContactData, type ContactData } from './contactContent';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -336,5 +337,17 @@ export async function fetchAboutPage(): Promise<AboutPageData> {
     return json?.success ? toAboutPageData(json.data) : FALLBACK_ABOUT;
   } catch {
     return FALLBACK_ABOUT;
+  }
+}
+
+/** คืน null เมื่อยังไม่เคยบันทึกหรือเรียก API ไม่ได้ */
+export async function fetchContactPage(): Promise<ContactData | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/pages/contacts`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.success ? toContactData(json.data) : null;
+  } catch {
+    return null;
   }
 }

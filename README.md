@@ -19,6 +19,7 @@ npm run build
 | --- | --- | --- | --- |
 | `/` | `src/app/page.tsx` | หน้าแรก: popup ต้อนรับ, แบนเนอร์สไลด์, ข่าวเด่น + ข่าวรอง, ปฏิทินกิจกรรม | `/api/popups`, `/api/banners`, `/api/featured-news` |
 | `/about` | `src/app/about/page.tsx` | ความเป็นมาของสมาคม (Figma `[F-07] About`, node `248:5601`) | `GET /api/pages/about` (ถ้าเรียกไม่ได้หรือยังไม่เคยบันทึก ใช้เนื้อหาใน `src/lib/aboutContent.ts`) |
+| `/contacts` | `src/app/contacts/page.tsx` | ติดต่อเรา: แบนเนอร์, ข้อมูลสำนักงาน, ช่องทางติดตาม, แผนที่ (Figma node `262:2129`) | `GET /api/pages/contacts` (ถ้าเรียกไม่ได้หรือยังไม่เคยบันทึก ใช้ค่าใน `src/lib/contactContent.ts`; ยังไม่ใส่ลิงก์แผนที่จะแสดงภาพจำลอง `public/assets/contacts/map.webp`) |
 | `/members` | `src/app/members/page.tsx` | คณะกรรมการบริหาร (Figma `[F-08] Member`, node `22:741`) | `/api/committee-members` |
 | `/news` | `src/app/news/page.tsx` | รายการข่าวสารทั้งหมด ค้นหาและกรองตามแท็ก | `/api/news`, `/api/tags` |
 | `/news/[slug]` | `src/app/news/[slug]/page.tsx` | รายละเอียดข่าวสาร + แสดงและดาวน์โหลดไฟล์แนบ PDF | `/api/news/:idOrSlug` |
@@ -34,6 +35,7 @@ npm run build
 | `/admin/login` | `src/app/admin/login/page.tsx` | เข้าสู่ระบบผู้ดูแล (Figma `194:1285`) | `POST /api/auth/login` |
 | `/admin` | `src/app/admin/page.tsx` | จัดการหน้าแรก: แบนเนอร์, คลังรูปภาพ, ข่าวเด่น/ข่าวรอง (Figma `241:1633`) | `/api/banners`, `/api/media`, `/api/uploads`, `/api/featured-news` |
 | `/admin/about` | `src/app/admin/about/page.tsx` | จัดการหน้าเกี่ยวกับสมาคม: แบนเนอร์และช่วงเวลาความเป็นมา (Figma `334:2485`), ฟอร์มอยู่ที่ `src/components/admin/AboutEventForm.tsx` | `GET`/`PATCH /api/pages/about`, `POST /api/uploads/image` |
+| `/admin/contacts` | `src/app/admin/contacts/page.tsx` | จัดการข้อมูลติดต่อ: แบนเนอร์, ที่อยู่/โทรศัพท์/อีเมล, ช่องทางติดตาม, แผนที่ (Figma `379:3083`) ส่วนหัวและการ์ดแบนเนอร์ใช้ร่วมกับ `/admin/about` ที่ `src/components/admin/PageEditor.tsx` ข้อมูลแสดงที่ `/contacts` และ `Footer` (โทรสารบันทึกได้แต่ยังไม่มีที่แสดงในดีไซน์) | `GET`/`PATCH /api/pages/contacts`, `POST /api/uploads/image` |
 | `/admin/news` | `src/app/admin/news/page.tsx` | รายการข่าวสารทั้งหมด (ค้นหา/กรองสถานะ/ลบ, Figma `297:5212`) | `/api/news`, `/api/tags` |
 | `/admin/news/new` | `src/app/admin/news/new/page.tsx` | สร้างข่าวสารใหม่ + อัปโหลดรูปปก/ไฟล์แนบ PDF | `POST /api/news`, `/api/uploads` |
 | `/admin/news/[id]` | `src/app/admin/news/[id]/page.tsx` | แก้ไขข่าวสารตาม ID | `GET/PATCH /api/news/:id`, `/api/uploads` |
@@ -47,7 +49,7 @@ npm run build
   - `voteApi.ts` — API โหวตฝั่ง Public + ข้อมูลตัวอย่างตาม Figma
   - `adminApi.ts` — API ฝั่ง Admin ทั้งหมด (`credentials: 'include'`)
 - `src/components/`
-  - `Header.tsx`, `Footer.tsx` — ใช้ทุกหน้า Public
+  - `Header.tsx`, `Footer.tsx` — ใช้ทุกหน้า Public (`Footer` ดึงข้อมูลติดต่อจาก `GET /api/pages/contacts` และมีค่าตั้งต้นเมื่อเรียกไม่ได้)
   - `HeroBanner.tsx`, `NewsSection.tsx`, `ActivityCalendarSection.tsx`, `WelcomePopup.tsx` — หน้าแรก
   - `CommitteeCards.tsx` (`PresidentCard`, `MemberGrid`) — หน้า `/members`
   - `VotePollClient.tsx` — ฟอร์มและระบบโหวตหน้า `/vote/[slug]`

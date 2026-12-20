@@ -1,4 +1,9 @@
+'use client';
+
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { fetchContactPage } from '@/lib/api';
+import { channelHref, PUBLIC_FALLBACK_CONTACT } from '@/lib/contactContent';
 
 const FOOTER_LINKS = [
   { label: 'หน้าแรก', href: '/' },
@@ -9,7 +14,18 @@ const FOOTER_LINKS = [
   { label: 'ติดต่อ', href: '/contacts' },
 ];
 
+const CHANNEL_ICONS: Record<string, { src: string; size: number }> = {
+  line: { src: '/assets/icon-line.svg', size: 50 },
+  facebook: { src: '/assets/icon-facebook.svg', size: 52 },
+};
+
 export function Footer() {
+  const [contact, setContact] = useState(PUBLIC_FALLBACK_CONTACT);
+
+  useEffect(() => {
+    void fetchContactPage().then((data) => data && setContact(data));
+  }, []);
+
   return (
     <footer className="w-full bg-[#10213b] text-white">
       <div className="mx-auto flex max-w-[1920px] flex-col gap-[23px] px-6 sm:px-10 lg:px-[120px] py-[34px]">
@@ -24,22 +40,19 @@ export function Footer() {
                 height={76}
                 className="h-[76px] w-[76px] object-contain shrink-0"
               />
-              <div className="font-bold text-[20px] leading-[1.6] tracking-[0.1px] text-white">
-                <p className="mb-0">สมาคมศิษย์เก่า</p>
-                <p>โรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี</p>
-              </div>
+              {/* ขึ้นบรรทัดใหม่หน้าคำว่า โรงเรียน ตามดีไซน์ */}
+              <p className="whitespace-pre-line font-bold text-[20px] leading-[1.6] tracking-[0.1px] text-white">
+                {contact.name.replace(/\s*(?=โรงเรียน)/, '\n')}
+              </p>
             </div>
-            <p className="font-light text-[18px] lg:text-[20px] leading-[1.6] text-white">
-              278 ถนนบันไดอิฐ ตำบลคลองกระแชง
+            <p className="whitespace-pre-line font-light text-[18px] lg:text-[20px] leading-[1.6] text-white">
+              {contact.address.replace(/\s+(?=อำเภอ)/, '\n')}
             </p>
             <p className="font-light text-[18px] lg:text-[20px] leading-[1.6] text-white">
-              อำเภอเมืองเพชรบุรี จังหวัดเพชรบุรี 76000
+              โทร. {contact.phone}
             </p>
             <p className="font-light text-[18px] lg:text-[20px] leading-[1.6] text-white">
-              โทร. 032-425-070
-            </p>
-            <p className="font-light text-[18px] lg:text-[20px] leading-[1.6] text-white">
-              อีเมล info@promma.ac.th
+              อีเมล {contact.email}
             </p>
           </div>
 
@@ -62,33 +75,38 @@ export function Footer() {
             <p className="font-light text-[18px] lg:text-[20px] leading-[1.6] text-white">
               ช่องทางการติดตามสมาคม
             </p>
-            <div className="flex items-center gap-[25px]">
-              <a
-                href="#line"
-                aria-label="LINE สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์"
-                className="inline-flex transition-transform hover:scale-105"
-              >
-                <img
-                  src="/assets/icon-line.svg"
-                  alt="LINE"
-                  width={50}
-                  height={50}
-                  className="h-[50px] w-[50px] shrink-0"
-                />
-              </a>
-              <a
-                href="#facebook"
-                aria-label="Facebook สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์"
-                className="inline-flex transition-transform hover:scale-105"
-              >
-                <img
-                  src="/assets/icon-facebook.svg"
-                  alt="Facebook"
-                  width={52}
-                  height={52}
-                  className="h-[52px] w-[52px] shrink-0"
-                />
-              </a>
+            <div className="flex flex-wrap items-center gap-[25px]">
+              {contact.channels
+                .filter((channel) => channel.enabled)
+                .map((channel) => {
+                  const icon = CHANNEL_ICONS[channel.id];
+                  const external = !channel.url.startsWith('#');
+                  return (
+                    <a
+                      key={channel.id}
+                      href={channelHref(channel.url)}
+                      target={external ? '_blank' : undefined}
+                      rel={external ? 'noreferrer' : undefined}
+                      aria-label={`${channel.name} สมาคมศิษย์เก่าโรงเรียนพรหมานุสรณ์`}
+                      className="inline-flex transition-transform hover:scale-105"
+                    >
+                      {icon ? (
+                        <img
+                          src={icon.src}
+                          alt={channel.name}
+                          width={icon.size}
+                          height={icon.size}
+                          className="shrink-0"
+                        />
+                      ) : (
+                        // ช่องทางที่ยังไม่มีไอคอน แสดงเป็นป้ายชื่อ
+                        <span className="rounded-full border border-[#516071] px-[16px] py-[10px] text-[16px]">
+                          {channel.name}
+                        </span>
+                      )}
+                    </a>
+                  );
+                })}
             </div>
           </div>
         </div>

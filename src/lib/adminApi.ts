@@ -1,4 +1,5 @@
 import type { AboutPageData, AboutPageRecord } from './aboutContent';
+import type { ContactData, ContactPageRecord } from './contactContent';
 import { resolveMediaUrl } from './api';
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -113,6 +114,15 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
   return json.data as T;
 }
 
+/** หน้าเนื้อหา คืน null เมื่อยังไม่เคยบันทึก */
+async function getPage<T>(slug: 'about' | 'contacts'): Promise<T | null> {
+  const res = await fetch(`${API_BASE_URL}/api/pages/${slug}`, { cache: 'no-store' });
+  if (res.status === 404) return null;
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) throw new Error(`Request failed (${res.status})`);
+  return json.data as T;
+}
+
 export const adminApi = {
   resolveUrl: resolveMediaUrl,
 
@@ -196,14 +206,8 @@ export const adminApi = {
     };
   },
 
-  // About page ([F-07]) — คืน null เมื่อยังไม่เคยบันทึก
-  async getAboutPage(): Promise<AboutPageRecord | null> {
-    const res = await fetch(`${API_BASE_URL}/api/pages/about`, { cache: 'no-store' });
-    if (res.status === 404) return null;
-    const json = await res.json().catch(() => null);
-    if (!res.ok || !json?.success) throw new Error(`Request failed (${res.status})`);
-    return json.data;
-  },
+  // About page ([F-07])
+  getAboutPage: () => getPage<AboutPageRecord>('about'),
   async saveAboutPage(data: AboutPageData): Promise<AboutPageRecord> {
     return requestJson('/api/pages/about', {
       method: 'PATCH',
@@ -211,6 +215,15 @@ export const adminApi = {
         bannerImageUrl: data.bannerImageUrl,
         metadata: { events: data.events },
       }),
+    });
+  },
+
+  // Contacts page ([F-07])
+  getContactPage: () => getPage<ContactPageRecord>('contacts'),
+  async saveContactPage({ bannerImageUrl, ...metadata }: ContactData): Promise<ContactPageRecord> {
+    return requestJson('/api/pages/contacts', {
+      method: 'PATCH',
+      body: JSON.stringify({ bannerImageUrl, metadata }),
     });
   },
 
